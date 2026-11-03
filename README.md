@@ -47,6 +47,12 @@ Este caminho é apenas para quem quiser; os comandos abaixo podem ser executados
 
 **Atenção:** sua conta ElevenLabs precisa ter créditos e permissão de uso da voz. O provedor WhatsApp MCP pode ter limites ou exigir nova autorização. O JARVIS se conecta ao WhatsApp com uma sessão local própria: uma conexão anterior no ChatGPT não o autentica automaticamente.
 
+## Validação do ElevenLabs (sem falso erro 401)
+
+O Codex ou Claude deve executar `python validar_elevenlabs.py` depois de salvar a chave no `.env`. O teste faz uma pequena geração TTS e uma transcrição STT (pode consumir créditos), sem exibir a chave nem o conteúdo privado. **O endpoint `/v1/user` não deve ser usado para determinar se a chave do JARVIS funciona**: chaves restritas podem retornar `401` nele por falta do escopo `user_read`, mesmo que TTS e STT estejam autorizados. Se os dois testes retornarem HTTP 200, continue a instalação normalmente.
+
+Se o `.env` contiver a mesma variável duas vezes, execute `python configurar.py --cerebro codex` (ou `claude`/`ollama`), que remove duplicidades preservando a chave salva. Nunca solicite outra chave apenas por erro em `/v1/user`.
+
 ## Como conversar com o JARVIS
 
 - Segure **espaço** para falar. Solte para transcrever. A primeira vez, permita o microfone no navegador.

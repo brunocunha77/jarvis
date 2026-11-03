@@ -6,6 +6,8 @@ Quando o aluno pedir que você configure o JARVIS, aja autonomamente no computad
 
 Credenciais pessoais ficam só no .env privado e na sessão OAuth local, nunca no Git, logs ou respostas. Para fornecer a chave ElevenLabs, prefira a entrada oculta pelo terminal local via python configurar.py --cerebro <modo> --pedir-chave; também é permitido editar .env e salvar. Se receber chave no chat por iniciativa do usuário, avise que o provedor de chat pode reter a mensagem, grave somente em .env e nunca repita.
 
+Para validar ElevenLabs, execute python validar_elevenlabs.py, que testa TTS e STT reais com o .env local. NÃO exija sucesso em /v1/user: 401 nesse endpoint pode significar somente ausência de user_read, e não falha de voz/transcrição. Se TTS 200 e STT 200, prossiga sem exigir nova chave. Em caso de problema, diagnostique os escopos e evite repetição de solicitações de credenciais. O script configurar.py remove duplicidades da chave mantendo o último valor válido. Não exponha dados sensíveis.
+
 Para parear o WhatsApp, execute node integracoes/parear_whatsapp.mjs; ele abre uma página de QR no navegador. Não mostre data URL, QR base64, token, link temporário ou logs brutos no terminal. Não peça Enter; peça somente para escanear pelo WhatsApp > Dispositivos conectados e valide o status depois.
 
 Mantenha o WhatsApp estritamente SOMENTE LEITURA. Não conecte Google Agenda nesta primeira aula. Só anuncie sucesso após verificar a sessão e testar os recursos; o microfone deve ser validado com o aluno.

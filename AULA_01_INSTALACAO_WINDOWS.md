@@ -26,10 +26,13 @@ Mantenha:
 ```env
 JARVIS_CEREBRO=ollama
 JARVIS_MODELO_VOZ=eleven_flash_v2_5
-JARVIS_TRANSCRICAO=auto
+JARVIS_TRANSCRICAO=elevenlabs
 ```
 Ajuste `JARVIS_PASTA` para a pasta absoluta onde clonou o projeto. Escolha uma voz que sua conta ElevenLabs tenha permissão de usar.
 **Nunca compartilhe .env, códigos OAuth, cookies ou tokens**.
+
+## 2A. Validar ElevenLabs sem confundir permissões
+O Codex/Claude deve executar `python validar_elevenlabs.py` após salvar a chave. O script faz TTS e STT reais (consome poucos créditos). Um erro 401 em `/v1/user` isoladamente não invalida uma chave restrita sem `user_read`; não use esse endpoint como teste da voz. Se houver variáveis repetidas, use `python configurar.py --cerebro codex` (ou o cérebro escolhido) para deduplicar sem perder a chave.
 
 ## 3. Autorizar WhatsApp MCP
 Execute `integracoes\\conectar_whatsapp.cmd`. Na aba aberta, faça login/autorização do WhatsApp MCP. Se for necessário parear o celular, o instalador deve executar `node integracoes/parear_whatsapp.mjs`, que abre o QR diretamente no navegador. No celular, abra WhatsApp > Configurações > Dispositivos conectados > Conectar dispositivo e escaneie o QR. Nunca copie ou exiba dados técnicos do QR no terminal.
