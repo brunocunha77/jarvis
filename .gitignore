@@ -1,0 +1,22 @@
+# Arquivos privados por aluno
+.env
+.env.*
+!.env.example
+persona.md
+.estado/
+amostras-de-voz/
+__pycache__/
+*.pyc
+integracoes/node_modules/
+integracoes/.mcp-auth/
+
+# Integrações futuras não fazem parte da aula 1
+integracoes/google_*.py
+integracoes/google_*.mjs
+integracoes/conectar_google_agenda.*
+integracoes/CONFIGURAR_MCP_GOOGLE_AGENDA.txt
+
+# Arquivos locais/temporários
+.DS_Store
+cerebro/
+persona-*.md
