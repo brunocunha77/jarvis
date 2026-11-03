@@ -32,7 +32,7 @@ Ajuste `JARVIS_PASTA` para a pasta absoluta onde clonou o projeto. Escolha uma v
 **Nunca compartilhe .env, códigos OAuth, cookies ou tokens**.
 
 ## 3. Autorizar WhatsApp MCP
-Execute `integracoes\\conectar_whatsapp.cmd`. Na aba aberta, faça login/autorização do WhatsApp MCP. Se solicitado, abra WhatsApp no celular > Configurações > Dispositivos conectados > Conectar dispositivo e escaneie o QR.
+Execute `integracoes\\conectar_whatsapp.cmd`. Na aba aberta, faça login/autorização do WhatsApp MCP. Se for necessário parear o celular, o instalador deve executar `node integracoes/parear_whatsapp.mjs`, que abre o QR diretamente no navegador. No celular, abra WhatsApp > Configurações > Dispositivos conectados > Conectar dispositivo e escaneie o QR. Nunca copie ou exiba dados técnicos do QR no terminal.
 A sessão OAuth fica no computador do aluno. Ela não vem junto com o Git.
 
 ## 4. Ligar o JARVIS

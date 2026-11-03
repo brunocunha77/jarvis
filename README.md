@@ -41,7 +41,7 @@ Este caminho é apenas para quem quiser; os comandos abaixo podem ser executados
 
 3. Com Ollama, rode: ollama pull qwen3:4b. Para usar Codex ou Claude como cérebro, troque o argumento --cerebro na configuração e verifique se o CLI escolhido está instalado e logado. Em PCs modestos, Ollama pode responder mais lentamente.
 4. Copie persona.example.md para persona.md se faltar.
-5. No Windows, abra integracoes/conectar_whatsapp.cmd. Autorize OAuth no navegador. Se o WhatsApp não estiver vinculado, execute node integracoes/parear_whatsapp.mjs e conecte pelo QR.
+5. No Windows, abra integracoes/conectar_whatsapp.cmd. Autorize OAuth no navegador. Se o WhatsApp não estiver vinculado, execute node integracoes/parear_whatsapp.mjs. O QR abre automaticamente no navegador, em uma página simples; basta escanear com o WhatsApp no celular. Não é necessário copiar textos, URLs ou pressionar Enter no terminal.
 6. Valide a conexão: node integracoes/whatsapp_readonly.mjs call get_session_status. Deve mostrar connected, loggedIn e ready como true.
 7. Inicie: python server.py. Abra http://localhost:8790.
 
