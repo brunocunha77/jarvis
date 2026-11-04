@@ -464,6 +464,10 @@ class SessaoCodex:
         self.ferramentas_turno = []
         self.texto = ""
         self.contador = 10
+        self.calendar_app_id = None
+        self.apps_prontas = threading.Event()
+        # Cache efemero somente em memoria, max. 60 s para a mesma consulta.
+        self.calendar_cache = {}
 
     def _id(self):
         self.contador += 1
@@ -486,10 +490,22 @@ class SessaoCodex:
             raise RuntimeError("Não achei o Codex (comando 'codex'). Abra o app do Codex e confirme a instalação.")
         ESTADO.mkdir(exist_ok=True)
         self.pronto.clear()
+        self.apps_prontas.clear()
+        self.calendar_app_id = None
         self.erro_inicio = None
         self.thread_id = None
+        # Bloqueio real no processo Codex: tools de escrita nao ficam habilitadas.
+        # -c se aplica apenas ao filho do JARVIS, nao muda o Codex Desktop do aluno.
+        ferramentas_escrita_agenda = (
+            "create_event", "update_event", "delete_event",
+            "respond_event", "set_event_label_silently",
+        )
+        cmd = [codex]
+        for ferramenta in ferramentas_escrita_agenda:
+            cmd.extend(["-c", f"apps.google_calendar.tools.{ferramenta}.enabled=false"])
+        cmd.append("app-server")
         self.proc = subprocess.Popen(
-            [codex, "app-server"], cwd=str(CFG["pasta"]),
+            cmd, cwd=str(CFG["pasta"]),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, bufsize=1, encoding="utf-8",
         )
@@ -594,7 +610,17 @@ class SessaoCodex:
                     self.erro_inicio = erro.get("message", "Não foi possível criar a conversa do Codex.")
                 else:
                     self.thread_id = resultado["thread"]["id"]
+                    # Consulta apenas metadados dos apps conectados; nao le eventos.
+                    self._enviar({"method": "app/installed", "id": 3,
+                                  "params": {"threadId": self.thread_id, "forceRefresh": False}})
                 self.pronto.set()
+                continue
+            if mensagem.get("id") == 3:
+                apps = (mensagem.get("result") or {}).get("apps") or []
+                self.calendar_app_id = next((a.get("id") for a in apps
+                    if a.get("runtimeName") == "Google Calendar"
+                    and a.get("enabled") and a.get("callable")), None)
+                self.apps_prontas.set()
                 continue
             if mensagem.get("id") is not None:
                 continue
@@ -645,10 +671,25 @@ class SessaoCodex:
         turno.entregar({"result": "", "interrompido": True})
         return True
 
-    def perguntar(self, texto, limite=300, ao_avisar=None, aviso_apos=None):
+    def perguntar(self, texto, limite=300, ao_avisar=None, aviso_apos=None, app_name=None):
         with self.lock:
+            chave_cache = None
+            if app_name == 'Google Calendar':
+                import datetime as dt
+                chave_cache = (dt.date.today().isoformat(), ' '.join(texto.casefold().split()))
+                salvo = self.calendar_cache.get(chave_cache)
+                if salvo and time.monotonic() - salvo[0] < 60:
+                    self.ferramentas_turno = ['Google Calendar: resposta recente em memoria']
+                    self.turno = None
+                    return {'result': salvo[1], 'is_error': False}
             if not self.vivo() or not self.thread_id:
                 self.iniciar()
+            if app_name == "Google Calendar":
+                self.apps_prontas.wait(timeout=20)
+                if not self.calendar_app_id:
+                    return {"is_error": True, "result": (
+                        "O Google Agenda ainda não está disponível nesta sessão do Codex. "
+                        "Conecte o plugin Google Calendar no aplicativo Codex e reinicie o JARVIS.")}
             turno = TurnoClaude(ao_avisar)
             self.turno = turno
             self.turn_id = None
@@ -667,13 +708,31 @@ class SessaoCodex:
             }
             if CFG["codex_modelo"]:
                 params["model"] = CFG["codex_modelo"]
+            if app_name == "Google Calendar":
+                params["input"] = [
+                    {"type": "text", "text": (
+                        "$google-calendar Consulte o Google Agenda somente com search_events "
+                        "ou get_availability, sem outras ferramentas. Nunca altere eventos. "
+                        "Responda em português, com precisão e em até 2 frases, sem introdução. "
+                        "Se a consulta falhar, não invente dados. Pedido: " + texto)},
+                    {"type": "mention", "name": "Google Calendar",
+                     "path": "app://" + self.calendar_app_id},
+                ]
+                params["sandboxPolicy"] = {"type": "readOnly"}
             self._enviar({"method": "turn/start", "id": self._id(), "params": params})
             if aviso_apos:
                 relogio = threading.Timer(aviso_apos, turno.avisar)
                 relogio.daemon = True
                 relogio.start()
             try:
-                return turno.fila.get(timeout=limite)
+                resposta = turno.fila.get(timeout=limite)
+                resposta_texto = str(resposta.get('result') or '')
+                if (chave_cache and not resposta.get('is_error') and not resposta.get('interrompido')
+                        and self.ferramentas_turno and resposta_texto
+                        and not any(erro in resposta_texto.casefold() for erro in
+                                    ('não consegui', 'nao consegui', 'consulta_falhou', 'não foi possível'))):
+                    self.calendar_cache = {chave_cache: (time.monotonic(), resposta_texto)}
+                return resposta
             except queue.Empty:
                 self.interromper()
                 return {"is_error": True, "result": "Senhor, demorei demais e interrompi a conversa. Pode repetir?"}
@@ -1111,8 +1170,12 @@ def processar(audio=None, mime="audio/webm", texto=None):
             return
         EVENTOS.emitir({"tipo": "voce", "texto": texto})
         from integracoes.whatsapp_bridge import identificar as detectar_whatsapp
+        from integracoes.agenda_intencao import identificar as detectar_agenda
+        from integracoes.respostas_rapidas import responder as resposta_rapida
         consulta_privada = detectar_whatsapp(texto) is not None
-        registro["voce"] = "[consulta WhatsApp privada]" if consulta_privada else texto
+        consulta_agenda = detectar_agenda(texto) if not consulta_privada else None
+        registro["voce"] = ("[consulta WhatsApp privada]" if consulta_privada
+                            else "[consulta Google Agenda privada]" if consulta_agenda else texto)
 
         # A trava só abre quando ele pediu "Confirma?" e você respondeu que sim.
         if Turno.aguardando_confirmacao and eh_confirmacao(texto):
@@ -1143,6 +1206,12 @@ def processar(audio=None, mime="audio/webm", texto=None):
             SESSAO.ferramentas_turno = ["preferencias_chat"]
             r = {"result": confirmacao_estilo, "is_error": False}
             registro["preferencia_salva"] = True
+        elif (not consulta_privada and not consulta_agenda
+              and not Turno.aguardando_confirmacao
+              and (resposta_curta := resposta_rapida(texto)) is not None):
+            SESSAO.ferramentas_turno = ["resposta_social_local"]
+            r = {"result": resposta_curta, "is_error": False}
+            registro["rota"] = "resposta_rapida"
         elif consulta_privada:
             from integracoes.whatsapp_bridge import consultar as consultar_whatsapp
             from integracoes.formatar_whatsapp import resposta_factual
@@ -1159,6 +1228,14 @@ def processar(audio=None, mime="audio/webm", texto=None):
                     resposta_pronta = adaptar_resposta_factual(resposta_pronta)
             SESSAO.ferramentas_turno = ["WhatsApp MCP leitura: " + resultado_whatsapp["ferramenta"]]
             r = {"result": resposta_pronta, "is_error": False}
+        elif consulta_agenda:
+            if not consulta_agenda['permitido']:
+                r = {'result': consulta_agenda['aviso'], 'is_error': False}
+            elif CFG['cerebro'] != 'codex':
+                r = {'result': 'A consulta Google Agenda requer Codex conectado.', 'is_error': False}
+            else:
+                r = SESSAO.perguntar(texto, app_name='Google Calendar',
+                                    ao_avisar=avisar, aviso_apos=2.5)
         else:
             t_busca = time.time()
             dados = prebusca(texto)
@@ -1178,11 +1255,19 @@ def processar(audio=None, mime="audio/webm", texto=None):
         registro["ferramentas"] = SESSAO.ferramentas_turno
         resposta = limpar_para_fala(r.get("result") or "") or "Feito."
         if r.get("is_error"):
-            registro["erro"] = r.get("result")
+            registro["erro"] = "[erro na consulta privada]" if consulta_agenda else r.get("result")
         Turno.aguardando_confirmacao = pediu_confirmacao(resposta)
 
-        audio_url = f"/api/voz/{Fala.criar(resposta)}" if CFG["eleven_key"] else ""
-        registro["resposta"] = "[conteúdo privado omitido]" if consulta_privada else resposta
+        if CFG["eleven_key"]:
+            # Respostas sociais repetidas reutilizam o mesmo áudio ElevenLabs.
+            # Evita chamadas extras e deixa a reprodução imediata após a 1ª vez.
+            texto_fixo = (registro.get("rota") == "resposta_rapida"
+                          and not resposta.startswith(("Agora são", "Hoje é dia")))
+            id_audio = Fala.fixa(resposta) if texto_fixo else Fala.criar(resposta)
+            audio_url = f"/api/voz/{id_audio}"
+        else:
+            audio_url = ""
+        registro["resposta"] = "[conteúdo privado omitido]" if consulta_privada or consulta_agenda else resposta
         registro["total_s"] = round(time.time() - inicio, 2)
         EVENTOS.emitir({
             "tipo": "resposta", "texto": resposta, "audio": audio_url,

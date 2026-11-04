@@ -7,7 +7,8 @@ Quando o aluno pedir "configure o JARVIS", faça os passos por ele. O aluno não
 - Cérebro: o aluno escolhe Ollama local, Codex ou Claude. Não exigir a instalação dos três.
 - ElevenLabs: voz e transcrição, usando API key pessoal.
 - WhatsApp MCP: somente leitura, com OAuth local e vínculo pelo celular.
-- Google Agenda fica para outra aula. Não configure outros conectores.
+- Se o aluno estiver fazendo SOMENTE a Aula 1, nao configure Google Agenda nem outros conectores.
+- Se ele pedir a Aula 2, leia AULA_02_GOOGLE_AGENDA_CODEX.md e configure exclusivamente o Google Calendar ja conectado ao Codex Desktop, somente leitura. Nao use Google Cloud, Pipedream nem configure credenciais externas para esta modalidade. Nao tente a Aula 2 em Claude/Ollama sem suporte comprovado.
 - Nunca envie, apague ou altere mensagens WhatsApp, mesmo que o aluno peça nesta versão.
 
 ## Instalação automatizada no Windows

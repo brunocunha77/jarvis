@@ -19,7 +19,7 @@ Construa seu próprio assistente JARVIS no computador, converse por voz, persona
 
 **Passo 2:** abra o chat do Codex ou Claude Code com acesso ao seu computador e envie:
 
-> Quero instalar meu JARVIS conforme este repositório: https://github.com/brunocunha77/jarvis . Clone o projeto, leia README.md, AGENTS.md e CLAUDE.md e configure tudo automaticamente para a primeira aula. Não quero abrir editor de código. Preciso de ElevenLabs para transcrição e voz e WhatsApp MCP somente leitura. Pergunte qual cérebro quero usar, configure o .env, instale as dependências, autorize e teste o WhatsApp e abra o JARVIS no navegador. Não mostre segredos ou mensagens privadas.
+> Quero instalar meu JARVIS conforme este repositório: https://github.com/brunocunha77/jarvis . Clone especificamente a tag `aula-1-v1.0.0` (não a branch `main`), leia README.md, AGENTS.md e CLAUDE.md e configure tudo automaticamente para a primeira aula. Não quero abrir editor de código. Preciso de ElevenLabs para transcrição e voz e WhatsApp MCP somente leitura. Pergunte qual cérebro quero usar, configure o .env, instale as dependências, autorize e teste o WhatsApp e abra o JARVIS no navegador. Não mostre segredos ou mensagens privadas.
 
 O Codex ou Claude executará os comandos em seu lugar e pedirá sua participação somente para autorizar ElevenLabs e WhatsApp. **Não é necessário instalar Codex e Claude ao mesmo tempo.**
 
@@ -79,6 +79,10 @@ O JARVIS somente **consulta** o WhatsApp: não envia, não marca como lidas e n�
 
 **Codex:** leia AGENTS.md. **Claude Code:** leia CLAUDE.md e AGENTS.md. Os arquivos determinam os passos e as restrições; quando houver dúvidas sobre ambiente, diagnostique com suas ferramentas antes de perguntar.
 
+## Aula 2 opcional: Google Agenda pelo Codex
+
+**Aula 2 disponível na tag `aula-2-v1.1.0`.** Requer o cérebro Codex e o plugin Google Calendar autorizado no Codex Desktop do aluno. Permite consultar compromissos, reuniões e horários livres, sem criar ou alterar eventos. Não utiliza Pipedream nem Google Cloud. Para atualizar uma instalação existente sem perder WhatsApp e ElevenLabs, siga **`AULA_02_GOOGLE_AGENDA_CODEX.md`**, que contém o prompt pronto para o Codex. A Aula 1 continua independente na tag `aula-1-v1.0.0`.
+
 ## Próximas aulas
 
-Google Agenda, outras integrações MCP e novas automações. **Não fazem parte da instalação necessária para a aula 1.**
+Outras integrações MCP e automações poderão ser adicionadas em versões futuras. **Aula 1 permanece independente da Aula 2.**
