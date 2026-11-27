@@ -64,6 +64,14 @@ def buscar_claude(pasta_estado, modelo=None):
 
 
 def notificar_windows(titulo, texto):
+    if sys.platform == "darwin":
+        t = titulo.replace('"', "'")
+        m = texto.replace('"', "'")
+        try:
+            subprocess.Popen(["osascript", "-e", f'display notification "{m}" with title "{t}" sound name "Glass"'])
+        except OSError:
+            pass
+        return
     if sys.platform != "win32":
         return
     t = titulo.replace("'", "''")

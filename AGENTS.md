@@ -53,3 +53,6 @@ O aluno NÃO faz nada técnico: só cola a chave e clica em "Conectar". Use `ass
    Cada `esperar` volta sozinho quando o item conecta (até 10 min): o aluno não precisa voltar ao chat para avisar. Se der tempo esgotado, abra a página de novo uma vez e espere de novo; se falhar de novo, explique o problema em uma frase.
 3. Pergunte se ele quer que o JARVIS abra sozinho com o Windows (`python inicio_automatico.py --ativar`).
 4. Inicie `python server.py`, rode os testes da Versão 2 e só então diga que está pronto, explicando: segurar espaço para falar, T para digitar.
+
+## Mac (em fase de testes)
+Tudo acima vale no Mac, com estas diferenças: use `python3` no lugar de `python`; instale dependências com Homebrew se faltar (`brew install python node git`); para autorizar o WhatsApp use `node integracoes/whatsapp_readonly.mjs list` (o `.cmd` é só do Windows). `assistente_instalacao.py abrir chave` abre o Terminal com entrada oculta; `inicio_automatico.py --ativar` cria um LaunchAgent; lembretes aparecem na Central de Notificações. O Codex Desktop é encontrado em /Applications/Codex.app. Avise o aluno que o suporte ao Mac ainda está em teste.

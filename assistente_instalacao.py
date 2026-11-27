@@ -55,7 +55,7 @@ def conta_cerebro():
             import server
             codex = server.achar_codex()
             if not codex:
-                return False, "Codex não instalado. Instale o app Codex (Microsoft Store) e faça login."
+                return False, "Codex não instalado. Instale o app Codex (Microsoft Store no Windows, site da OpenAI no Mac) e faça login."
             saida = subprocess.run([codex, "login", "status"], capture_output=True, text=True,
                                    timeout=30, creationflags=SEM_JANELA)
             texto = (saida.stdout + saida.stderr).lower()
@@ -141,6 +141,8 @@ ITENS = {
 
 
 def abrir_codex_desktop():
+    if sys.platform == "darwin":
+        return subprocess.run(["open", "-a", "Codex"]).returncode == 0
     try:
         app_id = subprocess.run(["powershell", "-NoProfile", "-Command",
                                  "(Get-StartApps | Where-Object Name -like 'Codex*' | Select-Object -First 1).AppID"],
@@ -159,8 +161,13 @@ def abrir(item):
         print("Abri a página de chaves da ElevenLabs. Crie uma chave com acesso a Text to Speech e Speech to Text e copie.")
     elif item == "chave":
         # Janela própria com entrada oculta: a chave nunca passa pelo chat nem pelo terminal do agente.
-        cmd = f'"{sys.executable}" "{RAIZ / "configurar.py"}" --cerebro {cerebro()} --pedir-chave & pause'
-        subprocess.Popen(["cmd", "/c", "start", "Chave ElevenLabs", "cmd", "/c", cmd], cwd=str(RAIZ))
+        if sys.platform == "darwin":
+            comando = f"cd '{RAIZ}' && '{sys.executable}' configurar.py --cerebro {cerebro()} --pedir-chave"
+            subprocess.Popen(["osascript", "-e", 'tell application "Terminal" to activate',
+                              "-e", f'tell application "Terminal" to do script "{comando}"'])
+        else:
+            cmd = f'"{sys.executable}" "{RAIZ / "configurar.py"}" --cerebro {cerebro()} --pedir-chave & pause'
+            subprocess.Popen(["cmd", "/c", "start", "Chave ElevenLabs", "cmd", "/c", cmd], cwd=str(RAIZ))
         print("Abri uma janela pedindo a chave ElevenLabs. Cole a chave (ela fica oculta), aperte Enter e feche a janela.")
     elif item == "whatsapp":
         subprocess.run(["node", str(RAIZ / "integracoes" / "parear_whatsapp.mjs")], cwd=str(RAIZ))

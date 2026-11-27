@@ -56,6 +56,16 @@ def achar_codex():
                 achado = str(candidato)
         except (OSError, subprocess.TimeoutExpired):
             pass
+    if not achado and sys.platform == "darwin":
+        # Codex Desktop do Mac traz o CLI dentro do app.
+        for base in (Path("/Applications/Codex.app"), Path.home() / "Applications" / "Codex.app"):
+            for candidato in (base / "Contents" / "Resources" / "codex",
+                              base / "Contents" / "Resources" / "bin" / "codex"):
+                if candidato.exists():
+                    achado = str(candidato)
+                    break
+            if achado:
+                break
     if achado:
         _CODEX_CACHE.append(achado)
     return achado

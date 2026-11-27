@@ -33,7 +33,9 @@ O agente vai, nesta ordem:
 5. Perguntar se o JARVIS deve abrir junto com o Windows.
 6. Testar tudo e abrir o JARVIS no navegador.
 
-**Não é necessário instalar Claude e Codex ao mesmo tempo.** Com o Codex Desktop da Microsoft Store, o JARVIS acha o Codex sozinho.
+**Não é necessário instalar Claude e Codex ao mesmo tempo.** Com o app Codex Desktop, o JARVIS acha o Codex sozinho.
+
+**Sistemas:** Windows (testado) e Mac (em fase de testes).
 
 ## Instalação manual opcional — Windows
 
