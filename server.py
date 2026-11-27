@@ -1223,6 +1223,11 @@ def executar_rotina(rotina, texto, avisar):
     if CFG["cerebro"] not in ("claude", "codex"):
         return {"result": "Essa função precisa do Claude ou do Codex como cérebro.", "is_error": False}
     avisar()  # coletar o WhatsApp leva alguns segundos
+    if rotina == "whatsapp_pergunta":
+        prompt = rotinas.prompt_whatsapp_pergunta(texto)
+        if not prompt:
+            return {"result": "Não encontrei nada no WhatsApp dos últimos sete dias sobre isso.", "is_error": False}
+        return SESSAO.perguntar(prompt, ao_avisar=avisar)  # sem plugins: só os dados lidos aqui
     if rotina == "whatsapp_agenda":
         prompt = rotinas.prompt_whatsapp_agenda(texto)
         if not prompt:
@@ -1322,7 +1327,11 @@ def processar(audio=None, mime="audio/webm", texto=None):
             from integracoes.formatar_whatsapp import resposta_factual
             from integracoes.estilo_chat import adaptar_resposta_factual
             resultado_whatsapp = consultar_whatsapp(texto)
-            if resultado_whatsapp["ferramenta"] == "erro_leitura":
+            if resultado_whatsapp["ferramenta"] == "pergunta_livre":
+                r = executar_rotina("whatsapp_pergunta", texto, avisar)
+                SESSAO.ferramentas_turno = ["WhatsApp MCP leitura: busca + conversas recentes"]
+                resposta_pronta = None
+            elif resultado_whatsapp["ferramenta"] == "erro_leitura":
                 resposta_pronta = resultado_whatsapp["conteudo"]
             else:
                 resposta_pronta = resposta_factual(resultado_whatsapp["ferramenta"],
@@ -1331,8 +1340,9 @@ def processar(audio=None, mime="audio/webm", texto=None):
                     resposta_pronta = "Encontrei informações, mas não consegui resumir essa consulta. Tente pedir as conversas recentes ou mensagens de um contato."
                 else:
                     resposta_pronta = adaptar_resposta_factual(resposta_pronta)
-            SESSAO.ferramentas_turno = ["WhatsApp MCP leitura: " + resultado_whatsapp["ferramenta"]]
-            r = {"result": resposta_pronta, "is_error": False}
+            if resposta_pronta is not None:
+                SESSAO.ferramentas_turno = ["WhatsApp MCP leitura: " + resultado_whatsapp["ferramenta"]]
+                r = {"result": resposta_pronta, "is_error": False}
         elif consulta_agenda:
             if CFG['cerebro'] == 'claude':
                 # Claude: conector Google Calendar da conta claude.ai. Consultar passa direto;

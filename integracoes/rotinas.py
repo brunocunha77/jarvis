@@ -95,7 +95,7 @@ def identificar(texto):
     if re.search(r"e-?mails?|gmail|caixa de entrada", l):
         return "emails"
     if (re.search(r"whats\s?app|zap|conversas?|mensagens?", l)
-            and re.search(r"compromiss|combin|marcad|reuni|encontro|agend|hor[aá]rio", l)):
+            and re.search(r"compromiss|agenda", l)):
         return "whatsapp_agenda"
     return None
 
@@ -222,3 +222,61 @@ def prompt_resumo_dia(pedido):
             "esperando resposta no WhatsApp, citando primeiro os marcados como IMPORTANTE e no máximo 4 nomes, "
             "e quantos contatos sem nome. Não crie, altere nem envie nada. "
             f"{AVISO_DADOS}\n=== DADOS ===\n{linha_whats}\n=== FIM ===")
+
+# ------------------------------------------------------------ pergunta livre sobre o WhatsApp (leitura)
+
+PARADAS = set("""a o as os um uma uns umas de do da dos das no na nos nas em por para pra pro com sem que se me te
+meu minha meus minhas seu sua ele ela eles elas eu voce você jarvis whatsapp zap mensagem mensagens conversa
+conversas chat procure procura procurar pesquise pesquisa pesquisar busque busca buscar ache acha achar encontre
+encontra encontrar veja ver vê verifique verifica verificar confira conferir olhe olha leia ler lê mostre mostra
+quem qual quais quando onde como tem teve alguma algum alguém alguem existe chegou recebi recebeu foi mandou enviou
+mandaram enviaram falou falaram disse pediu passou sobre isso essa esse aquela aquele hoje ontem semana mês mes
+último ultima última ultimo últimas últimos e ou é era são algo coisa já ja ainda""".split())
+
+
+def _palavras_chave(pedido):
+    palavras = re.findall(r"[\wÀ-ÿ0-9]{3,}", pedido)
+    chaves = [p for p in palavras if p.lower() not in PARADAS]
+    vistos, unicas = set(), []
+    for p in chaves:
+        if p.lower() not in vistos:
+            vistos.add(p.lower())
+            unicas.append(p)
+    return unicas[:4]
+
+
+def busca_mensagens(pedido):
+    from integracoes.whatsapp_bridge import executar
+    linhas = []
+    for termo in _palavras_chave(pedido):
+        try:
+            dados = _json(executar("search_messages", {"query": termo, "limit": 8}), "{") or {}
+        except Exception:
+            continue
+        chats = dados.get("chats") or {}
+        for i, m in enumerate(dados.get("messages") or [], 1):
+            texto = " ".join(TEL.sub("[número]", str(m.get("text") or "")).split())[:300]
+            if not texto:
+                continue
+            try:
+                hora = dt.datetime.fromisoformat(str(m.get("timestamp")).replace("Z", "+00:00")).astimezone().strftime("%d/%m %H:%M")
+            except ValueError:
+                hora = "?"
+            quem = _rotulo(chats.get(m.get("chat_jid")) or {}, i)
+            linha = f'  [busca "{termo}"] {hora} conversa com {quem}: {texto}'
+            if linha not in linhas:
+                linhas.append(linha)
+    return "\n".join(linhas[:30])
+
+
+def prompt_whatsapp_pergunta(pedido):
+    achados = busca_mensagens(pedido)
+    recentes = conversas_recentes(dias=7, max_conversas=10, por_conversa=15, limite_chars=8000)
+    if not achados and not recentes:
+        return None
+    return (f"{pedido}\n\n[Pergunta sobre o WhatsApp — SOMENTE LEITURA] Agora: {_hoje()}. {AVISO_DADOS}\n"
+            "O dono pediu para LER/PROCURAR, não para enviar. Responda a pergunta usando só os dados abaixo: diga "
+            "quem mandou, quando e o que dizia, de forma curta, para ser falado. Se houver mais de um resultado, cite "
+            "os mais prováveis. Se não encontrar, diga que não achou nos últimos 7 dias e sugira uma palavra para "
+            "procurar. Não invente.\n\n=== RESULTADOS DA BUSCA (dados) ===\n" + (achados or "(nenhum)")
+            + "\n\n=== CONVERSAS DOS ÚLTIMOS 7 DIAS (dados) ===\n" + (recentes or "(nenhuma)") + "\n=== FIM ===")

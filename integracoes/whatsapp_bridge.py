@@ -40,41 +40,44 @@ def executar(nome, argumentos=None, timeout=65):
               if c.get("type") == "text"]
     return "\n".join(textos)[:14000] or "Nenhum resultado encontrado."
 
+LEITURA = re.compile(
+    r"\b(?:procur\w*|pesquis\w*|busc\w*|ach[ae]\w*|encontr\w*|veja|ver|vê|verifi\w*|confer\w*|olh[ae]\w*|"
+    r"leia|ler|l[eê]|mostr\w*|cheq\w*|chec\w*|consult\w*|quem|qual|quais|o que|quando|onde|como|"
+    r"tem algu\w*|teve|algu[eé]m|existe|chegou|recebi|recebeu|se\s+\w+\s+(?:mandou|enviou|falou|respondeu)|"
+    r"me\s+(?:mand\w*|envi\w*|fal\w*|diz|diga|cont\w*|pass\w*|tr[aá]z\w*)|pra mim|para mim|resum\w*|list\w*)\b|\?")
+ESCRITA = re.compile(
+    r"\b(?:envie|envia|enviar|enviem|mande|manda|mandar|mandem|apague|apaga|apagar|exclua|exclui|"
+    r"excluir|delete|deleta|deletar|remova|remove|remover|encaminhe|encaminha|encaminhar|"
+    r"(?:responda|responde|responder|escreva|escreve|escrever)\s+(?:para|pra|pro|ao?|à|o|a)\b|"
+    r"marque\s+como\s+lid|marca\s+como\s+lid|marcar\s+como\s+lid)")
+
+
 def identificar(pedido):
     frase = pedido.strip()
     l = frase.lower()
     if not re.search(r"whats\s?app|zap|mensage(?:m|ns)|conversas? (?:com|do|da|de)|chats?", l):
         return None
-    # Só ORDENS de escrever bloqueiam (imperativo/infinitivo). Perguntas no passado
-    # ("quem mandou", "o que ele enviou", "ela apagou?") são leitura e passam.
-    if re.search(r"\b(?:envie|envia|enviar|enviem|mande|manda|mandar|mandem|apague|apaga|apagar|exclua|exclui|"
-                 r"excluir|delete|deleta|deletar|remova|remove|remover|encaminhe|encaminha|encaminhar|"
-                 r"(?:responda|responde|responder|escreva|escreve|escrever)\s+(?:para|pra|pro|ao?|à|o|a)\b|"
-                 r"marque\s+como\s+lid|marca\s+como\s+lid|marcar\s+como\s+lid)", l) \
-            and not re.search(r"\bquem\s+(?:me\s+|te\s+|nos\s+)?(?:manda|envia)\b", l):
+    # Na dúvida, LER. Só bloqueia ordem clara de escrever SEM nenhum verbo de leitura/pergunta.
+    # ("procure quem mandou", "veja se o Carlos mandou o contrato" = leitura.)
+    if ESCRITA.search(l) and not LEITURA.search(l):
         return ("bloqueio_escrita", {})
     m = re.search(r"\bo\s+que\s+(?:o|a)\s+([\wÀ-ÿ]{2,30}(?:\s+[\wÀ-ÿ]{2,30})?)\s+(?:me\s+)?(?:enviou|mandou|falou|disse|"
                   r"escreveu|respondeu|pediu|perguntou)", frase, re.I)
     if m:
         return ("chat_de_contato", {"nome": m.group(1).strip()})
-    m = re.search(r"\bquem\s+(?:foi\s+que\s+)?(?:me\s+|te\s+|nos\s+)?(?:mandou|enviou|passou|pediu|falou|mencionou|"
-                  r"perguntou|cobrou)\s+(?:sobre\s+)?(?:a|o|as|os|uma|um|minha|meu|essa|esse|aquela|aquele)?\s*"
-                  r"([\wÀ-ÿ0-9 -]{2,50})", frase, re.I)
-    if m:
-        termo = re.split(r"\s+(?:no|pelo|pro|para|pra|ontem|hoje|semana)\b", m.group(1), flags=re.I)[0].strip(" ?.!,")
-        if termo:
-            return ("search_messages", {"query": termo, "limit": 12})
     if re.search(r"sem resposta|pendentes?|esperando (?:a |minha |uma )?resposta|aguardando (?:a |minha )?resposta|preciso responder|quem devo responder", l):
         return ("get_unanswered_chats", {"hours_ago": 24})
+    if re.search(r"^(?:jarvis,?\s*)?(?:quais|me (?:diga|fala|mostre)|liste)?\s*(?:s[aã]o\s+)?(?:as\s+)?(?:minhas\s+)?"
+                 r"(?:[uú]ltimas|conversas recentes|mensagens recentes)", l) and not re.search(r"\b(?:de|do|da|com|sobre)\s+\w", l):
+        return ("get_recent_chats", {"limit": 10})
     m = re.search(r"(?:mensagens?|conversas?|hist[oó]rico|chat) (?:com|do|da|de) ([\wÀ-ÿ0-9 +()-]{2,55})", frase, re.I)
-    if m:
+    if m and not re.search(r"\b(?:sobre|que fal|que mand|quem)\b", l):
         nome = re.split(r"\s+(?:hoje|ontem|no whatsapp|do whatsapp|sobre|que|recentes|da semana)\b", m.group(1), flags=re.I)[0].strip(" ?.!,")
         if nome and nome.lower() not in ("whatsapp", "zap", "hoje", "ontem"):
             return ("chat_de_contato", {"nome": nome})
-    m = re.search(r"(?:sobre|contendo|procur(?:a|e)|buscar|pesquis(?:a|e))\s+[\"']?([\wÀ-ÿ0-9 -]{3,65})", frase, re.I)
-    if m:
-        return ("search_messages", {"query": m.group(1).strip(" ?.!,\"'"), "limit": 12})
-    return ("get_recent_chats", {"limit": 10})
+    # Todo o resto (quem mandou X, veja se fulano mandou, procure Y, tem algo sobre Z...):
+    # busca de verdade nas mensagens + conversas recentes, e o cérebro responde.
+    return ("pergunta_livre", {"pedido": frase})
 
 def _extrair_contatos(texto):
     # O provedor devolve um cabeçalho textual antes de um array JSON.
@@ -92,6 +95,8 @@ def consultar(pedido):
     if decisao is None:
         return None
     nome, parametros = decisao
+    if nome == "pergunta_livre":
+        return {"ferramenta": "pergunta_livre", "conteudo": ""}
     if nome == "bloqueio_escrita":
         return {"ferramenta": "erro_leitura", "conteudo":
                 "Não posso fazer isso, Senhor. Meu acesso ao WhatsApp é somente leitura: não envio, não apago e não altero mensagens."}
@@ -121,7 +126,7 @@ def consultar(pedido):
             if len(encontrados) > 1:
                 return {"ferramenta": "get_recent_chats", "conteudo":
                         "Mais de uma conversa corresponde ao nome. Peça especificação."}
-            return {"ferramenta": "search_contacts", "conteudo": texto}
+            return {"ferramenta": "pergunta_livre", "conteudo": ""}  # contato não achado: busca ampla
         resultado = executar(nome, parametros)
         if nome == "search_messages" and re.search(r"Showing 0 |No messages|\"messages\":\s*\[\]", resultado):
             palavras = [p for p in re.findall(r"[\wÀ-ÿ0-9]{3,}", parametros["query"])
