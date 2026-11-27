@@ -701,6 +701,91 @@
   });
   addEventListener("keyup", (e) => { if (e.code === "Space" && !digitando() && !configAberta()) { e.preventDefault(); pararGravacao(); } });
 
+  // ---------------------------------------------------------- celular: tocar uma vez (para sozinho no silêncio) ou segurar
+  (() => {
+    const estilo = document.createElement("style");
+    estilo.textContent = `
+      #toque { display: none; position: fixed; left: 0; right: 0; bottom: max(24px, env(safe-area-inset-bottom));
+               justify-content: center; align-items: center; gap: 18px; z-index: 50; }
+      @media (pointer: coarse) { #toque { display: flex; } #dica { display: none; } }
+      #toque button { border: 0; border-radius: 999px; color: #fff; font: 600 13px system-ui, sans-serif;
+                      -webkit-user-select: none; user-select: none; touch-action: none; -webkit-touch-callout: none; }
+      #falarToque { width: 92px; height: 92px; background: #0b8fbf; box-shadow: 0 0 24px #0b8fbf88; font-size: 34px; }
+      #falarToque.ativo { background: #e4572e; transform: scale(1.08); box-shadow: 0 0 36px #e4572eaa; }
+      #digitarToque { width: 56px; height: 56px; background: #2b3440; font-size: 22px; }
+      #modoToque { width: 56px; height: 56px; background: #2b3440; line-height: 1.1; }
+      #legendaToque { position: fixed; left: 0; right: 0; bottom: calc(max(24px, env(safe-area-inset-bottom)) + 104px);
+                      text-align: center; color: #8a96a3; font: 500 13px system-ui, sans-serif; display: none; z-index: 50; }
+      @media (pointer: coarse) { #legendaToque { display: block; } }`;
+    document.head.appendChild(estilo);
+    const barra = document.createElement("div");
+    barra.id = "toque";
+    barra.innerHTML = '<button id="digitarToque" aria-label="Digitar">⌨</button>' +
+                      '<button id="falarToque" aria-label="Falar">🎙</button>' +
+                      '<button id="modoToque" aria-label="Trocar modo do microfone"></button>';
+    document.body.appendChild(barra);
+    const legenda = document.createElement("div");
+    legenda.id = "legendaToque";
+    document.body.appendChild(legenda);
+
+    const falar = el("falarToque"), botaoModo = el("modoToque");
+    let modo = localStorage.getItem("jarvis_modo_mic") || "toque";  // "toque" | "segurar"
+    let ativo = false, vigia = null;
+
+    function mostrarModo() {
+      botaoModo.innerHTML = modo === "toque" ? "1 toque" : "segurar";
+      legenda.textContent = modo === "toque" ? "Toque e fale. Paro sozinho quando você terminar."
+                                             : "Segure o botão enquanto fala.";
+    }
+    function ligar() {
+      if (ativo || configAberta()) return;
+      ativo = true; falar.classList.add("ativo");
+      comecarGravacao();
+      if (modo !== "toque") return;
+      // Para sozinho: depois de ouvir voz, 1,4 s de silêncio encerra; sem voz em 7 s, desiste.
+      const inicio = performance.now();
+      let ouviuVoz = false, silencioDesde = null;
+      clearInterval(vigia);
+      vigia = setInterval(() => {
+        if (!ativo) { clearInterval(vigia); return; }
+        // microfone negado ou gravação encerrada pelo limite: volta o botão ao normal
+        if (!gravando && !querGravar && performance.now() - inicio > 1500) {
+          ativo = false; falar.classList.remove("ativo"); clearInterval(vigia); return; }
+        if (typeof analisadorMic === "undefined" || !analisadorMic) return;
+        const v = volume(analisadorMic), agora = performance.now();
+        if (v > 0.06) { ouviuVoz = true; silencioDesde = null; }
+        else if (ouviuVoz && v < 0.035) { silencioDesde = silencioDesde || agora;
+          if (agora - silencioDesde > 1400) desligar(); }
+        if (!ouviuVoz && agora - inicio > 7000) desligar();
+      }, 100);
+    }
+    function desligar() {
+      clearInterval(vigia);
+      if (!ativo) return;
+      ativo = false; falar.classList.remove("ativo");
+      pararGravacao();
+    }
+    falar.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (modo === "toque") { ativo ? desligar() : ligar(); return; }
+      falar.setPointerCapture?.(e.pointerId); ligar();
+    });
+    const soltar = (e) => { e.preventDefault(); if (modo === "segurar") desligar(); };
+    falar.addEventListener("pointerup", soltar);
+    falar.addEventListener("pointercancel", soltar);
+    falar.addEventListener("contextmenu", (e) => e.preventDefault());
+    botaoModo.addEventListener("click", () => {
+      desligar();
+      modo = modo === "toque" ? "segurar" : "toque";
+      localStorage.setItem("jarvis_modo_mic", modo);
+      mostrarModo();
+    });
+    el("digitarToque").addEventListener("click", () => {
+      corpo.classList.add("digitando"); el("entrada").focus();
+    });
+    mostrarModo();
+  })();
+
   el("entrada").addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       const texto = el("entrada").value;
