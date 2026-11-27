@@ -81,3 +81,25 @@ Ele te avisa por voz e com notificação **15 minutos antes** de cada compromiss
 - *Contatos aparecem "sem nome"* → normal logo após conectar; os nomes aparecem conforme o WhatsApp sincroniza.
 - *Fechei o JARVIS* → peça no chat: "abra o JARVIS", ou reinicie o computador se ativou o início automático.
 - *Uso Mac* → se algo não funcionar, peça no chat: "siga a seção Mac do AGENTS.md e corrija". O Mac ainda está em fase de testes.
+
+---
+
+## Lição 6 — Use no celular (opcional)
+
+O JARVIS continua rodando no seu computador. O celular vira a tela dele, **com voz**, em qualquer lugar (Wi-Fi ou 4G). Usamos o **Tailscale**, que é grátis para uso pessoal e cria uma rede privada só entre os seus aparelhos. Ninguém mais consegue abrir.
+
+1. No celular, instale o app **Tailscale** (App Store ou Play Store) e entre com uma conta (Google, Microsoft ou Apple).
+2. No chat do Claude Code ou do Codex, cole:
+
+> Configure o acesso do meu JARVIS pelo celular com Tailscale, seguindo a seção "Celular" do AGENTS.md. Abra as páginas de login para mim e não mostre links nem códigos no chat.
+
+3. Quando abrir a página de login no computador, entre com a **mesma conta** do celular. Se aparecer um botão **Enable**, clique nele.
+4. Ele te passa um endereço `https://...ts.net`. Abra no celular (com o Tailscale ligado) e toque em **Compartilhar → Adicionar à Tela de Início** para virar um ícone.
+
+**Como falar pelo celular:**
+
+- **🎙** para falar, **⌨** para digitar.
+- O botão da direita troca o modo: **"1 toque"** (toque, fale e ele para sozinho quando você terminar) ou **"segurar"** (pressione enquanto fala).
+- Na primeira vez, toque em **Permitir** para o microfone.
+
+**Para funcionar:** o computador precisa estar ligado com o JARVIS aberto, e o Tailscale ligado no celular.
