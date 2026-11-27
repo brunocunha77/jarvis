@@ -45,8 +45,25 @@ def identificar(pedido):
     l = frase.lower()
     if not re.search(r"whats\s?app|zap|mensage(?:m|ns)|conversas? (?:com|do|da|de)|chats?", l):
         return None
-    if re.search(r"\b(?:envi[aeo]\w*|mand[aeo]\w*|respond[aeo]\w* (?:para|pra|ao?)\b|apag\w*|exclu\w*|delet\w*|remov\w*|encaminh\w*|marc\w* como lid)", l):
+    # Só ORDENS de escrever bloqueiam (imperativo/infinitivo). Perguntas no passado
+    # ("quem mandou", "o que ele enviou", "ela apagou?") são leitura e passam.
+    if re.search(r"\b(?:envie|envia|enviar|enviem|mande|manda|mandar|mandem|apague|apaga|apagar|exclua|exclui|"
+                 r"excluir|delete|deleta|deletar|remova|remove|remover|encaminhe|encaminha|encaminhar|"
+                 r"(?:responda|responde|responder|escreva|escreve|escrever)\s+(?:para|pra|pro|ao?|à|o|a)\b|"
+                 r"marque\s+como\s+lid|marca\s+como\s+lid|marcar\s+como\s+lid)", l) \
+            and not re.search(r"\bquem\s+(?:me\s+|te\s+|nos\s+)?(?:manda|envia)\b", l):
         return ("bloqueio_escrita", {})
+    m = re.search(r"\bo\s+que\s+(?:o|a)\s+([\wÀ-ÿ]{2,30}(?:\s+[\wÀ-ÿ]{2,30})?)\s+(?:me\s+)?(?:enviou|mandou|falou|disse|"
+                  r"escreveu|respondeu|pediu|perguntou)", frase, re.I)
+    if m:
+        return ("chat_de_contato", {"nome": m.group(1).strip()})
+    m = re.search(r"\bquem\s+(?:foi\s+que\s+)?(?:me\s+|te\s+|nos\s+)?(?:mandou|enviou|passou|pediu|falou|mencionou|"
+                  r"perguntou|cobrou)\s+(?:sobre\s+)?(?:a|o|as|os|uma|um|minha|meu|essa|esse|aquela|aquele)?\s*"
+                  r"([\wÀ-ÿ0-9 -]{2,50})", frase, re.I)
+    if m:
+        termo = re.split(r"\s+(?:no|pelo|pro|para|pra|ontem|hoje|semana)\b", m.group(1), flags=re.I)[0].strip(" ?.!,")
+        if termo:
+            return ("search_messages", {"query": termo, "limit": 12})
     if re.search(r"sem resposta|pendentes?|esperando (?:a |minha |uma )?resposta|aguardando (?:a |minha )?resposta|preciso responder|quem devo responder", l):
         return ("get_unanswered_chats", {"hours_ago": 24})
     m = re.search(r"(?:mensagens?|conversas?|hist[oó]rico|chat) (?:com|do|da|de) ([\wÀ-ÿ0-9 +()-]{2,55})", frase, re.I)
@@ -106,6 +123,11 @@ def consultar(pedido):
                         "Mais de uma conversa corresponde ao nome. Peça especificação."}
             return {"ferramenta": "search_contacts", "conteudo": texto}
         resultado = executar(nome, parametros)
+        if nome == "search_messages" and re.search(r"Showing 0 |No messages|\"messages\":\s*\[\]", resultado):
+            palavras = [p for p in re.findall(r"[\wÀ-ÿ0-9]{3,}", parametros["query"])
+                        if p.lower() not in ("chave", "mensagem", "mensagens", "whatsapp", "que", "uma", "foi")]
+            if palavras and palavras[-1].lower() != parametros["query"].lower():
+                resultado = executar(nome, dict(parametros, query=palavras[-1]))
         return {"ferramenta": nome, "conteudo": resultado}
     except (RuntimeError, subprocess.TimeoutExpired, OSError) as exc:
         return {"ferramenta": "erro_leitura", "conteudo": "Falha na consulta do WhatsApp: " + str(exc)[:170]}

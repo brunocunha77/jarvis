@@ -86,4 +86,26 @@ def resposta_factual(ferramenta, conteudo, pedido=""):
         if isinstance(arr,list) and not arr:
             return "Não encontrei esse contato no WhatsApp. Tente o nome ou número cadastrado."
         return "Encontrei contatos possíveis. Me diga o nome completo ou o número para consultar o histórico correto."
+    if ferramenta == "search_messages":
+        dados = _json_apos_cabecalho(conteudo, "{")
+        if not isinstance(dados, dict):
+            return "O WhatsApp respondeu, mas não consegui interpretar a busca."
+        msgs = dados.get("messages") or []
+        if not msgs:
+            return "Não encontrei mensagens com esse assunto no WhatsApp."
+        chats = dados.get("chats") or {}
+        partes = []
+        for m in msgs[:3]:
+            chat = chats.get(m.get("chat_jid")) or {}
+            quem = nome(chat) if chat else "contato sem nome cadastrado"
+            quando = str(m.get("timestamp") or "")[:10]
+            try:
+                import datetime as _dt
+                quando = _dt.datetime.fromisoformat(str(m.get("timestamp")).replace("Z", "+00:00")).astimezone().strftime("%d/%m às %H:%M")
+            except ValueError:
+                pass
+            texto_msg = _limpar(re.sub(r"\+?\d[\d\s().-]{7,}\d", "[número]", str(m.get("text") or "")), 160)
+            partes.append(f"{quem}, em {quando}: {texto_msg}")
+        inicio = "Encontrei esta mensagem: " if len(partes) == 1 else f"Encontrei {len(msgs)} mensagens. As mais recentes: "
+        return inicio + "; ".join(partes) + "."
     return None
