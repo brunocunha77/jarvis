@@ -7,6 +7,7 @@ Seu próprio JARVIS no computador: você fala, ele responde em voz alta. Ele lê
 ## O que ele faz (versão 2)
 
 - **Voz:** segure **espaço** para falar; **T** para digitar; **H** mostra o histórico. Voz e transcrição pela ElevenLabs.
+- **Celular (opcional):** use pela tela do celular, com voz, de qualquer lugar (veja "Usar no celular").
 - **WhatsApp (somente leitura):** conversas recentes, quem está esperando sua resposta, histórico de um contato. Nunca envia, apaga nem marca como lida.
 - **Compromissos esquecidos:** "Tem algum compromisso combinado no WhatsApp que não está na agenda?" — ele acha datas e horários combinados nas conversas e propõe criar o evento.
 - **Google Agenda:** compromissos, reuniões e horários livres. Com o Claude ele também **marca e altera**, sempre perguntando "Confirma?" antes. Com o Codex é só consulta.
@@ -36,6 +37,18 @@ O agente vai, nesta ordem:
 **Não é necessário instalar Claude e Codex ao mesmo tempo.** Com o app Codex Desktop, o JARVIS acha o Codex sozinho.
 
 **Sistemas:** Windows (testado) e Mac (em fase de testes).
+
+## Usar no celular (opcional)
+
+O JARVIS continua rodando no seu computador; o celular vira só a tela, com voz, de qualquer lugar (Wi-Fi ou 4G). Usamos o **Tailscale** (grátis para uso pessoal), que cria uma rede privada só entre os seus aparelhos — ninguém mais acessa.
+
+1. Instale o app **Tailscale** no celular (App Store ou Play Store) e entre com uma conta (Google, Microsoft ou Apple).
+2. No chat do Claude Code ou Codex, peça: *"Configure o acesso do meu JARVIS pelo celular com Tailscale, seguindo a seção 'Celular' do AGENTS.md."* Ele instala no computador e abre o login — entre com a **mesma conta** do celular.
+3. Ele te passa um endereço `https://...ts.net`. Abra no celular e toque em **Compartilhar → Adicionar à Tela de Início** para virar um ícone.
+
+No celular, a tela tem três botões: **⌨** digitar, **🎙** falar e o modo do microfone — **"1 toque"** (toca, fala e ele para sozinho quando você termina) ou **"segurar"** (pressiona enquanto fala). Na primeira vez, permita o microfone.
+
+Para funcionar, o computador precisa estar ligado com o JARVIS aberto e o Tailscale ativo no celular.
 
 ## Instalação manual opcional — Windows
 

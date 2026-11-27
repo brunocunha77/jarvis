@@ -59,3 +59,11 @@ Tudo acima vale no Mac, com estas diferenças: use `python3` no lugar de `python
 
 
 **Ao terminar os testes:** não deixe nada de teste no JARVIS do aluno (pessoas importantes, eventos, preferências de estilo). Se mudou o estilo no teste, diga "volte ao seu jeito normal".
+
+## Celular (opcional, só se o aluno pedir)
+Acesso pelo celular via Tailscale (grátis para uso pessoal), sem expor o JARVIS na internet:
+1. Instale o Tailscale no computador (Windows: `winget install --id Tailscale.Tailscale -e`; Mac: `brew install --cask tailscale` ou App Store) — peça permissão antes de instalar.
+2. Rode `tailscale login` e abra o link de login no navegador do aluno, sem mostrar o link no chat. Ele entra com a MESMA conta usada no app Tailscale do celular.
+3. Rode `tailscale serve --bg --https=443 http://127.0.0.1:<JARVIS_PORTA>`. Se aparecer "Serve is not enabled", abra o link mostrado no navegador do aluno e peça para clicar em Enable; depois rode de novo.
+4. `tailscale serve status` mostra o endereço `https://<pc>.<tailnet>.ts.net` (tailnet only). Passe esse endereço ao aluno e confirme que `/api/saude` responde.
+5. Explique: no celular, abra o endereço com o Tailscale ligado, permita o microfone e use 🎙 (modo "1 toque" ou "segurar"). Nunca use `tailscale funnel` (isso expõe na internet).
