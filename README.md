@@ -1,31 +1,39 @@
-# JARVIS — Assistente pessoal com IA, voz ElevenLabs e WhatsApp
+# JARVIS — Assistente pessoal com IA, voz, WhatsApp, Agenda e Gmail
 
-Construa seu próprio assistente JARVIS no computador, converse por voz, personalize a personalidade pelo chat e consulte mensagens do WhatsApp. **A primeira aula cobre apenas ElevenLabs e WhatsApp MCP em modo somente leitura.** Google Agenda fica para uma próxima aula.
+Seu próprio JARVIS no computador: você fala, ele responde em voz alta. Ele lê o WhatsApp, consulta e marca compromissos no Google Agenda, separa os e-mails importantes do Gmail e te lembra dos compromissos antes da hora.
 
-**Você NÃO precisa saber programar, abrir VS Code ou editar arquivos de código.** Codex ou Claude Code podem instalar e configurar o projeto por você, diretamente pelo chat, depois de clonar este repositório. O arquivo .env será criado automaticamente; a chave pode ser preenchida de forma segura com um prompt local ou diretamente no .env.
+**Você NÃO precisa saber programar.** O Claude Code ou o Codex instalam tudo por você. Você só cola sua chave da ElevenLabs e clica em "Conectar" quando ele abrir a página certa.
 
-## Resultado da primeira aula
+## O que ele faz (versão 2)
 
-- Interface da esfera animada no navegador, microfone com barra de espaço e texto com tecla T.
-- Cérebro à escolha: Ollama local, Codex ou Claude.
-- Transcrição e voz com ElevenLabs.
-- WhatsApp MCP conectado via autorização OAuth + QR no celular; lê conversas e histórico sem enviar mensagens.
-- Ajustes de personalidade pelo próprio chat: "Jarvis, seja mais direto", "fale de forma mais gentil", "volte ao normal". Preferências persistentes.
-- Contatos com número em vez de nome são descritos como "contato sem nome cadastrado"; telefones só são ditos quando solicitados.
+- **Voz:** segure **espaço** para falar; **T** para digitar; **H** mostra o histórico. Voz e transcrição pela ElevenLabs.
+- **WhatsApp (somente leitura):** conversas recentes, quem está esperando sua resposta, histórico de um contato. Nunca envia, apaga nem marca como lida.
+- **Compromissos esquecidos:** "Tem algum compromisso combinado no WhatsApp que não está na agenda?" — ele acha datas e horários combinados nas conversas e propõe criar o evento.
+- **Google Agenda:** compromissos, reuniões e horários livres. Com o Claude ele também **marca e altera**, sempre perguntando "Confirma?" antes. Com o Codex é só consulta.
+- **Gmail (somente leitura):** "Quais e-mails importantes chegaram hoje?" — separa pessoas, clientes, cobranças e prazos das promoções.
+- **Pessoas importantes:** "O Carlos é importante." Elas aparecem primeiro no WhatsApp e nos e-mails.
+- **Resumo do dia:** "Como está meu dia?" — agenda, e-mails e WhatsApp numa resposta só.
+- **Lembretes:** avisa por voz e notificação do Windows 15 minutos antes de cada compromisso (com o computador ligado e o JARVIS aberto). Pode abrir sozinho quando o Windows liga.
+- **Personalidade:** "seja mais direto", "fale de forma mais gentil", "volte ao normal". Fica salvo.
+- **Privacidade:** números de telefone não são falados, a não ser que você peça.
 
-## Instalação assistida com Codex OU Claude (recomendada)
+## Instalação (recomendada)
 
-**Passo 1:** instale o aplicativo Codex OU Claude Code que preferir; instale Git se necessário. O agente ajudará com Python, Node e as outras dependências. Faça login no agente selecionado.
+**Antes:** tenha o **Claude Code** ou o **Codex** instalado e logado (só um deles) e uma conta na **ElevenLabs** com créditos.
 
-**Passo 2:** abra o chat do Codex ou Claude Code com acesso ao seu computador e envie:
+**Cole no chat do Claude Code ou do Codex:**
 
-> Quero instalar meu JARVIS conforme este repositório: https://github.com/brunocunha77/jarvis . Clone especificamente a tag `aula-1-v1.0.0` (não a branch `main`), leia README.md, AGENTS.md e CLAUDE.md e configure tudo automaticamente para a primeira aula. Não quero abrir editor de código. Preciso de ElevenLabs para transcrição e voz e WhatsApp MCP somente leitura. Pergunte qual cérebro quero usar, configure o .env, instale as dependências, autorize e teste o WhatsApp e abra o JARVIS no navegador. Não mostre segredos ou mensagens privadas.
+> Instale meu JARVIS do repositório https://github.com/brunocunha77/jarvis . Leia README.md, AGENTS.md e CLAUDE.md e siga a seção "Instalação guiada" do AGENTS.md. Eu não sei programar: faça tudo por mim, instale o que faltar, e só me peça para colar minha chave ElevenLabs ou clicar em "Conectar" quando for necessário, abrindo a página certa para mim. Conecte WhatsApp (somente leitura), Google Agenda e Gmail. Não mostre chaves, códigos nem mensagens privadas. No final, abra o JARVIS no navegador e me diga como usar.
 
-O Codex ou Claude executará os comandos em seu lugar e pedirá sua participação somente para autorizar ElevenLabs e WhatsApp. **Não é necessário instalar Codex e Claude ao mesmo tempo.**
+O agente vai, nesta ordem:
+1. Instalar Python, Node e as dependências que faltarem.
+2. Abrir uma janela para você colar a **chave ElevenLabs** (fica oculta; não cole a chave no chat).
+3. Abrir o **QR Code do WhatsApp** no navegador: escaneie em WhatsApp > Dispositivos conectados.
+4. Abrir a página para conectar o **Google Agenda** e o **Gmail** (Conectores do claude.ai, ou Plugins do Codex). Você clica em Conectar e ele continua sozinho.
+5. Perguntar se o JARVIS deve abrir junto com o Windows.
+6. Testar tudo e abrir o JARVIS no navegador.
 
-**Passo 3:** o agente perguntará a preferência de cérebro, a chave da ElevenLabs e solicitará que você autorize o WhatsApp no navegador e, se necessário, escaneie o QR no celular.
-
-**Como fornecer a chave ElevenLabs sem programar:** o agente pode abrir um prompt local oculto usando o comando python configurar.py --cerebro ollama --pedir-chave (ou codex/claude); você apenas cola a chave. Alternativamente, abra .env com o Bloco de Notas, preencha a linha ELEVENLABS_API_KEY= e salve. Se optar por enviar a chave no chat do Codex/Claude, o agente poderá gravá-la no .env, mas **mensagens de chat podem ficar armazenadas pelo provedor**; prefira a entrada oculta. Nunca envie chaves em comentários do GitHub, vídeos, prints ou chats públicos.
+**Não é necessário instalar Claude e Codex ao mesmo tempo.** Com o Codex Desktop da Microsoft Store, o JARVIS acha o Codex sozinho.
 
 ## Instalação manual opcional — Windows
 
@@ -63,6 +71,11 @@ Se o `.env` contiver a mesma variável duas vezes, execute `python configurar.py
 - Diga: "Quem está esperando minha resposta no WhatsApp?"
 - Diga: "Jarvis, seja mais direto." ou "Jarvis, fale de forma mais gentil."
 - Para reverter a personalidade: "Jarvis, volte ao seu jeito normal."
+- Diga: "Tem algum compromisso combinado no WhatsApp que não está na agenda?"
+- Diga: "Quais são meus compromissos de hoje?" ou "Marque uma reunião amanhã às 15h com o Carlos." (ele pergunta "Confirma?")
+- Diga: "Quais e-mails importantes chegaram hoje?"
+- Diga: "Como está meu dia?"
+- Diga: "O Carlos é importante." / "Quem são minhas pessoas importantes?"
 
 O JARVIS somente **consulta** o WhatsApp: não envia, não marca como lidas e não exclui mensagens. Ele pode responder **em voz alta para você**, não responder ao remetente no WhatsApp. O uso por voz depende de disponibilidade da API ElevenLabs.
 
@@ -79,10 +92,8 @@ O JARVIS somente **consulta** o WhatsApp: não envia, não marca como lidas e n�
 
 **Codex:** leia AGENTS.md. **Claude Code:** leia CLAUDE.md e AGENTS.md. Os arquivos determinam os passos e as restrições; quando houver dúvidas sobre ambiente, diagnostique com suas ferramentas antes de perguntar.
 
-## Aula 2 opcional: Google Agenda pelo Codex
+## Versões
 
-**Aula 2 disponível na tag `aula-2-v1.1.0`.** Requer o cérebro Codex e o plugin Google Calendar autorizado no Codex Desktop do aluno. Permite consultar compromissos, reuniões e horários livres, sem criar ou alterar eventos. Não utiliza Pipedream nem Google Cloud. Para atualizar uma instalação existente sem perder WhatsApp e ElevenLabs, siga **`AULA_02_GOOGLE_AGENDA_CODEX.md`**, que contém o prompt pronto para o Codex. A Aula 1 continua independente na tag `aula-1-v1.0.0`.
-
-## Próximas aulas
-
-Outras integrações MCP e automações poderão ser adicionadas em versões futuras. **Aula 1 permanece independente da Aula 2.**
+- **`main` (versão 2):** tudo acima — WhatsApp, Google Agenda, Gmail, lembretes e instalação guiada, com Claude ou Codex.
+- **`aula-2-v1.1.0`:** Aula 2, Google Agenda só pelo Codex (veja `AULA_02_GOOGLE_AGENDA_CODEX.md`).
+- **`aula-1-v1.0.0`:** Aula 1, só voz e WhatsApp.
