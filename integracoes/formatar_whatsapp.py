@@ -64,7 +64,23 @@ def resposta_factual(ferramenta, conteudo, pedido=""):
         if isinstance(arr,list):
             if not arr:
                 return "Não encontrei conversas aguardando resposta no período consultado."
-            return "As conversas que podem estar aguardando sua resposta são: "+ "; ".join(nome(a) for a in arr[:6]) + "."
+            from integracoes.rotinas import eh_importante
+            nomes = [nome(a) for a in arr]
+            importantes = [n for n in nomes if n != "contato sem nome cadastrado" and eh_importante(n)]
+            outros = [n for n in nomes if n not in importantes]
+            sem_nome = outros.count("contato sem nome cadastrado")
+            com_nome = [n for n in outros if n != "contato sem nome cadastrado"][:5]
+            partes = []
+            if importantes:
+                partes.append("Importantes esperando sua resposta: " + "; ".join(importantes[:5]) + ".")
+            if com_nome:
+                partes.append(("Também aguardam: " if importantes else "Aguardam sua resposta: ") + "; ".join(com_nome) + ".")
+            if sem_nome:
+                plural = sem_nome > 1
+                partes.append((f"E {sem_nome} contato{'s' if plural else ''} sem nome cadastrado." if partes else
+                               f"{sem_nome} contato{'s' if plural else ''} sem nome cadastrado "
+                               f"{'aguardam' if plural else 'aguarda'} sua resposta."))
+            return " ".join(partes)
     if ferramenta == "search_contacts":
         arr=_json_apos_cabecalho(conteudo,"[")
         if isinstance(arr,list) and not arr:

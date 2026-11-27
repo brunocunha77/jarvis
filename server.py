@@ -36,6 +36,31 @@ ESTADO = RAIZ / ".estado"
 
 # ---------------------------------------------------------------- configuração
 
+_CODEX_CACHE = []
+
+
+def achar_codex():
+    """Acha o Codex: no PATH (CLI via npm) ou dentro do app Codex Desktop do Windows (Microsoft Store)."""
+    if _CODEX_CACHE:
+        return _CODEX_CACHE[0]
+    achado = shutil.which("codex")
+    if not achado and sys.platform == "win32":
+        try:
+            pasta = subprocess.run(
+                ["powershell", "-NoProfile", "-Command",
+                 "(Get-AppxPackage -Name OpenAI.Codex | Sort-Object Version -Descending | Select-Object -First 1).InstallLocation"],
+                capture_output=True, text=True, timeout=20,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+            candidato = Path(pasta) / "app" / "resources" / "codex.exe" if pasta else None
+            if candidato and candidato.exists():
+                achado = str(candidato)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    if achado:
+        _CODEX_CACHE.append(achado)
+    return achado
+
+
 def ler_env(caminho):
     valores = {}
     try:
@@ -465,6 +490,7 @@ class SessaoCodex:
         self.texto = ""
         self.contador = 10
         self.calendar_app_id = None
+        self.apps_ids = {}  # runtimeName -> id dos apps conectados no Codex (ex.: Google Calendar, Gmail)
         self.apps_prontas = threading.Event()
         # Cache efemero somente em memoria, max. 60 s para a mesma consulta.
         self.calendar_cache = {}
@@ -485,7 +511,7 @@ class SessaoCodex:
                 "acima ficam dentro dela. Antes de criar ou mudar algo lá, leia o AGENTS.md dela (só a parte que interessa).")
 
     def iniciar(self):
-        codex = shutil.which("codex")
+        codex = achar_codex()
         if not codex:
             raise RuntimeError("Não achei o Codex (comando 'codex'). Abra o app do Codex e confirme a instalação.")
         ESTADO.mkdir(exist_ok=True)
@@ -617,9 +643,10 @@ class SessaoCodex:
                 continue
             if mensagem.get("id") == 3:
                 apps = (mensagem.get("result") or {}).get("apps") or []
-                self.calendar_app_id = next((a.get("id") for a in apps
-                    if a.get("runtimeName") == "Google Calendar"
-                    and a.get("enabled") and a.get("callable")), None)
+                self.apps_ids = {a.get("runtimeName"): a.get("id") for a in apps
+                                 if a.get("runtimeName") and a.get("id")
+                                 and a.get("enabled") and a.get("callable")}
+                self.calendar_app_id = self.apps_ids.get("Google Calendar")
                 self.apps_prontas.set()
                 continue
             if mensagem.get("id") is not None:
@@ -671,7 +698,9 @@ class SessaoCodex:
         turno.entregar({"result": "", "interrompido": True})
         return True
 
-    def perguntar(self, texto, limite=300, ao_avisar=None, aviso_apos=None, app_name=None):
+    def perguntar(self, texto, limite=300, ao_avisar=None, aviso_apos=None, app_name=None, apps=None):
+        if apps:
+            return self._perguntar_apps(texto, apps, limite, ao_avisar, aviso_apos)
         with self.lock:
             chave_cache = None
             if app_name == 'Google Calendar':
@@ -733,6 +762,48 @@ class SessaoCodex:
                                     ('não consegui', 'nao consegui', 'consulta_falhou', 'não foi possível'))):
                     self.calendar_cache = {chave_cache: (time.monotonic(), resposta_texto)}
                 return resposta
+            except queue.Empty:
+                self.interromper()
+                return {"is_error": True, "result": "Senhor, demorei demais e interrompi a conversa. Pode repetir?"}
+
+    def _perguntar_apps(self, texto, apps, limite, ao_avisar, aviso_apos):
+        """Rotinas (resumo do dia, e-mails, WhatsApp -> agenda) usando os plugins do Codex Desktop.
+        Somente leitura: sandbox readOnly e escrita da agenda desabilitada no processo."""
+        with self.lock:
+            if not self.vivo() or not self.thread_id:
+                self.iniciar()
+            self.apps_prontas.wait(timeout=20)
+            mencoes = [{"type": "mention", "name": nome, "path": "app://" + self.apps_ids[nome]}
+                       for nome in apps if self.apps_ids.get(nome)]
+            faltando = [nome for nome in apps if not self.apps_ids.get(nome)]
+            if not mencoes:
+                return {"is_error": False, "result": (
+                    f"Conecte o plugin {' e '.join(faltando)} no aplicativo Codex e reinicie o JARVIS.")}
+            turno = TurnoClaude(ao_avisar)
+            self.turno = turno
+            self.turn_id = None
+            self.texto = ""
+            self.ferramentas_turno = []
+            aviso = ("Neste modo você só pode CONSULTAR: não crie, altere nem exclua eventos e não envie nem "
+                     "altere e-mails. Se faltar um evento na agenda, apenas diga qual falta. "
+                     + (f"Plugins não conectados (pule essa parte): {', '.join(faltando)}. " if faltando else "")
+                     + "Responda em português, para ser falado. ")
+            params = {
+                "threadId": self.thread_id,
+                "input": [{"type": "text", "text": aviso + texto}] + mencoes,
+                "effort": CFG["codex_esforco"] or None,
+                "sandboxPolicy": {"type": "readOnly"},
+                "approvalPolicy": "on-request",
+            }
+            if CFG["codex_modelo"]:
+                params["model"] = CFG["codex_modelo"]
+            self._enviar({"method": "turn/start", "id": self._id(), "params": params})
+            if aviso_apos:
+                relogio = threading.Timer(aviso_apos, turno.avisar)
+                relogio.daemon = True
+                relogio.start()
+            try:
+                return turno.fila.get(timeout=limite)
             except queue.Empty:
                 self.interromper()
                 return {"is_error": True, "result": "Senhor, demorei demais e interrompi a conversa. Pode repetir?"}
@@ -1146,6 +1217,29 @@ def interromper():
     return True
 
 
+def executar_rotina(rotina, texto, avisar):
+    """Resumo do dia, e-mails importantes e compromissos combinados no WhatsApp."""
+    from integracoes import rotinas
+    if CFG["cerebro"] not in ("claude", "codex"):
+        return {"result": "Essa função precisa do Claude ou do Codex como cérebro.", "is_error": False}
+    avisar()  # coletar o WhatsApp leva alguns segundos
+    if rotina == "whatsapp_agenda":
+        prompt = rotinas.prompt_whatsapp_agenda(texto)
+        if not prompt:
+            return {"result": "Não encontrei conversas dos últimos três dias no WhatsApp.", "is_error": False}
+        apps = ["Google Calendar"]
+        SESSAO.ferramentas_turno = ["WhatsApp MCP leitura: conversas recentes"]
+    elif rotina == "emails":
+        prompt = rotinas.prompt_emails(texto)
+        apps = ["Gmail"]
+    else:
+        prompt = rotinas.prompt_resumo_dia(texto)
+        apps = ["Google Calendar", "Gmail"]
+    if CFG["cerebro"] == "codex":
+        return SESSAO.perguntar(prompt, apps=apps, ao_avisar=avisar)
+    return SESSAO.perguntar(prompt, ao_avisar=avisar)
+
+
 def processar(audio=None, mime="audio/webm", texto=None):
     # Se o pedido anterior foi interrompido, ele libera em instantes: espera um pouco.
     if not Turno.ocupado.acquire(timeout=10 if Turno.interrompido else 0.01):
@@ -1172,10 +1266,15 @@ def processar(audio=None, mime="audio/webm", texto=None):
         from integracoes.whatsapp_bridge import identificar as detectar_whatsapp
         from integracoes.agenda_intencao import identificar as detectar_agenda
         from integracoes.respostas_rapidas import responder as resposta_rapida
-        consulta_privada = detectar_whatsapp(texto) is not None
-        consulta_agenda = detectar_agenda(texto) if not consulta_privada else None
+        from integracoes import rotinas
+        resposta_importantes = rotinas.comando_importantes(texto)
+        rotina = rotinas.identificar(texto) if resposta_importantes is None else None
+        livre = resposta_importantes is None and rotina is None
+        consulta_privada = livre and detectar_whatsapp(texto) is not None
+        consulta_agenda = detectar_agenda(texto) if livre and not consulta_privada else None
         registro["voce"] = ("[consulta WhatsApp privada]" if consulta_privada
-                            else "[consulta Google Agenda privada]" if consulta_agenda else texto)
+                            else "[consulta Google Agenda privada]" if consulta_agenda
+                            else f"[rotina privada: {rotina}]" if rotina else texto)
 
         # A trava só abre quando ele pediu "Confirma?" e você respondeu que sim.
         if Turno.aguardando_confirmacao and eh_confirmacao(texto):
@@ -1206,6 +1305,12 @@ def processar(audio=None, mime="audio/webm", texto=None):
             SESSAO.ferramentas_turno = ["preferencias_chat"]
             r = {"result": confirmacao_estilo, "is_error": False}
             registro["preferencia_salva"] = True
+        elif resposta_importantes is not None:
+            SESSAO.ferramentas_turno = ["pessoas_importantes"]
+            r = {"result": resposta_importantes, "is_error": False}
+        elif rotina:
+            r = executar_rotina(rotina, texto, avisar)
+            registro["rota"] = "rotina:" + rotina
         elif (not consulta_privada and not consulta_agenda
               and not Turno.aguardando_confirmacao
               and (resposta_curta := resposta_rapida(texto)) is not None):
@@ -1229,10 +1334,23 @@ def processar(audio=None, mime="audio/webm", texto=None):
             SESSAO.ferramentas_turno = ["WhatsApp MCP leitura: " + resultado_whatsapp["ferramenta"]]
             r = {"result": resposta_pronta, "is_error": False}
         elif consulta_agenda:
-            if not consulta_agenda['permitido']:
+            if CFG['cerebro'] == 'claude':
+                # Claude: conector Google Calendar da conta claude.ai. Consultar passa direto;
+                # criar/alterar/excluir passa pela trava (hooks/trava.py) e só roda após "Confirma?" + "sim".
+                instrucao_agenda = (
+                    "\n\n[Google Agenda] Use o conector Google Calendar. Fuso America/Sao_Paulo. "
+                    "Para consultar, responda direto. Para marcar, alterar ou cancelar: primeiro verifique se o "
+                    "horário está livre; se estiver ocupado, diga e sugira o horário livre mais próximo. Antes de "
+                    "criar ou mudar qualquer evento, diga em uma frase exatamente o que vai fazer (título, dia, "
+                    "hora, convidados) e termine com 'Confirma?'. Só convide alguém por e-mail se o dono disser o "
+                    "e-mail ou se o contato existir em eventos anteriores. Se o conector Google Calendar não "
+                    "estiver disponível, diga: 'Conecte o Google Calendar em claude.ai, em Configurações, "
+                    "Conectores, e reinicie o JARVIS.' Responda curto, para ser falado.")
+                r = SESSAO.perguntar(texto + instrucao_agenda, ao_avisar=avisar, aviso_apos=2.5)
+            elif not consulta_agenda['permitido']:
                 r = {'result': consulta_agenda['aviso'], 'is_error': False}
             elif CFG['cerebro'] != 'codex':
-                r = {'result': 'A consulta Google Agenda requer Codex conectado.', 'is_error': False}
+                r = {'result': 'A consulta Google Agenda requer Codex ou Claude conectado.', 'is_error': False}
             else:
                 r = SESSAO.perguntar(texto, app_name='Google Calendar',
                                     ao_avisar=avisar, aviso_apos=2.5)
@@ -1267,7 +1385,7 @@ def processar(audio=None, mime="audio/webm", texto=None):
             audio_url = f"/api/voz/{id_audio}"
         else:
             audio_url = ""
-        registro["resposta"] = "[conteúdo privado omitido]" if consulta_privada or consulta_agenda else resposta
+        registro["resposta"] = "[conteúdo privado omitido]" if consulta_privada or consulta_agenda or rotina else resposta
         registro["total_s"] = round(time.time() - inicio, 2)
         EVENTOS.emitir({
             "tipo": "resposta", "texto": resposta, "audio": audio_url,
@@ -1489,6 +1607,40 @@ def completar_path():
     os.environ["PATH"] = os.pathsep.join(atual)
 
 
+def iniciar_lembretes():
+    """Avisa por voz + notificação do Windows antes dos compromissos de hoje (somente leitura)."""
+    env = ler_env(RAIZ / ".env")
+    if env.get("JARVIS_LEMBRETES", "1").strip() == "0" or CFG["cerebro"] not in ("claude", "codex"):
+        return
+    from integracoes.lembretes import Lembretes, buscar_claude, _prompt, _extrair
+    ESTADO.mkdir(exist_ok=True)
+    if CFG["cerebro"] == "claude":
+        def buscar():
+            return buscar_claude(ESTADO, CFG["modelo"])
+    else:
+        def buscar():
+            # Codex tem uma conversa só: consulta apenas quando ninguém está falando com ele.
+            if not Turno.ocupado.acquire(blocking=False):
+                return None
+            try:
+                r = SESSAO.perguntar(_prompt(), apps=["Google Calendar"])
+            finally:
+                Turno.ocupado.release()
+            return _extrair(r.get("result", ""))
+
+    def falar(frase):
+        EVENTOS.emitir({"tipo": "aviso", "texto": frase})
+        if CFG["eleven_key"]:
+            EVENTOS.emitir({"tipo": "fala", "texto": frase, "audio": f"/api/voz/{Fala.criar(frase)}"})
+        log({"evento": "lembrete"})
+
+    try:
+        minutos = int(env.get("JARVIS_LEMBRETE_MINUTOS", "15") or 15)
+    except ValueError:
+        minutos = 15
+    Lembretes(buscar, falar, minutos).iniciar()
+
+
 def main():
     completar_path()
     if not CFG["pasta"].is_dir():
@@ -1496,7 +1648,8 @@ def main():
     if CFG["cerebro"] not in ("claude", "codex", "teste", "ollama"):
         sys.exit("JARVIS_CEREBRO deve ser 'claude' ou 'codex'.")
     comando = "codex" if CFG["cerebro"] == "codex" else "claude"
-    if CFG["cerebro"] not in ("teste", "ollama") and not shutil.which(comando):
+    achou = achar_codex() if comando == "codex" else shutil.which(comando)
+    if CFG["cerebro"] not in ("teste", "ollama") and not achou:
         nome = "Codex" if CFG["cerebro"] == "codex" else "Claude Code"
         sys.exit(f"Não achei o {nome} (comando '{comando}'). Instale e faça login antes de abrir o JARVIS.")
     if not CFG["eleven_key"]:
@@ -1512,6 +1665,7 @@ def main():
 
     signal.signal(signal.SIGTERM, encerrar)
     threading.Thread(target=aquecer, daemon=True).start()
+    iniciar_lembretes()
     if "--sem-abrir" not in sys.argv:
         webbrowser.open(url)
     try:

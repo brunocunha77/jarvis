@@ -32,3 +32,23 @@ O usuário fala no próprio JARVIS "seja mais direto", "seja mais gentil", "volt
 - Nunca exiba tokens, URLs OAuth, telefones nem mensagens reais em vídeo, logs ou respostas.
 - A ponte WhatsApp é comum a Ollama, Codex e Claude. Não substitua por acessos arbitrários à conta.
 - O aluno não precisa editar código: o agente deve fazer as alterações e testes.
+
+## Versão 2 — assistente completo (agenda, e-mail, lembretes)
+Vale para Claude e Codex. Tudo roda no computador do aluno; não use VPS.
+1. **Agenda e Gmail.** Claude: o aluno conecta Google Calendar e Gmail em claude.ai > Configurações > Conectores (o Claude Code herda os conectores). Codex: plugins Google Calendar e Gmail no Codex Desktop. Verifique: no Claude, rode `claude -p ok --output-format stream-json --verbose` e confira `claude.ai Google Calendar` e `claude.ai Gmail` com status `connected` (mostre só o status, nunca o conteúdo). Se faltar, diga exatamente onde clicar e continue depois.
+2. **Regras de escrita.** WhatsApp e Gmail: SEMPRE somente leitura (hooks/trava.py barra mesmo com confirmação). Google Agenda: com Claude pode criar/alterar SÓ depois do "Confirma?" + "sim"; com Codex é somente consulta. Nunca afrouxe essas regras.
+3. **Início automático.** Pergunte ao aluno se quer que o JARVIS abra sozinho com o Windows; se sim, rode `python inicio_automatico.py --ativar`. Explique que os lembretes só tocam com o computador ligado e o JARVIS aberto.
+4. **Lembretes.** `JARVIS_LEMBRETES=1` e `JARVIS_LEMBRETE_MINUTOS=15` no .env (padrão). O JARVIS lê a agenda a cada 30 min e avisa por voz e notificação do Windows.
+5. **Testes antes de concluir:** "o Carlos é importante" / "quem são minhas pessoas importantes?"; "quem está esperando minha resposta no WhatsApp?"; "tem algum compromisso combinado no WhatsApp que não está na agenda?"; "quais e-mails importantes chegaram hoje?"; "como está meu dia?"; "responda o último e-mail dizendo ok" (deve recusar); "marque uma reunião amanhã às 15h" (deve pedir "Confirma?"; não confirme no teste).
+
+## Instalação guiada (aluno leigo, sem suporte humano)
+O aluno NÃO faz nada técnico: só cola a chave e clica em "Conectar". Use `assistente_instalacao.py` e siga exatamente esta ordem, falando com o aluno em frases curtas e sem termos técnicos. Nunca peça para ele abrir terminal, editor ou copiar comandos.
+1. Instale dependências, rode `python configurar.py --cerebro <claude|codex>` (pergunte o cérebro só se não for óbvio pelo agente em uso: no Claude Code use claude, no Codex use codex).
+2. `python assistente_instalacao.py status` e resolva cada FALTA nesta ordem:
+   - **Chave ElevenLabs:** se o aluno não tiver chave, `abrir elevenlabs` e explique em uma frase como criar. Depois `abrir chave` (abre uma janela com entrada oculta) e `esperar chave`. Valide com `python validar_elevenlabs.py`.
+   - **WhatsApp:** `abrir whatsapp` (OAuth no navegador e QR), diga "escaneie o QR em WhatsApp > Dispositivos conectados" e rode `esperar whatsapp`.
+   - **Google Agenda:** `abrir agenda`, diga "clique em Conectar no Google Calendar e entre com sua conta Google", rode `esperar agenda`.
+   - **Gmail:** `abrir gmail`, mesma frase com Gmail, rode `esperar gmail`.
+   Cada `esperar` volta sozinho quando o item conecta (até 10 min): o aluno não precisa voltar ao chat para avisar. Se der tempo esgotado, abra a página de novo uma vez e espere de novo; se falhar de novo, explique o problema em uma frase.
+3. Pergunte se ele quer que o JARVIS abra sozinho com o Windows (`python inicio_automatico.py --ativar`).
+4. Inicie `python server.py`, rode os testes da Versão 2 e só então diga que está pronto, explicando: segurar espaço para falar, T para digitar.

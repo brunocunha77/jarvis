@@ -45,7 +45,9 @@ def identificar(pedido):
     l = frase.lower()
     if not re.search(r"whats\s?app|zap|mensage(?:m|ns)|conversas? (?:com|do|da|de)|chats?", l):
         return None
-    if re.search(r"sem resposta|pendentes?|esperando resposta|preciso responder|quem devo responder", l):
+    if re.search(r"\b(?:envi[aeo]\w*|mand[aeo]\w*|respond[aeo]\w* (?:para|pra|ao?)\b|apag\w*|exclu\w*|delet\w*|remov\w*|encaminh\w*|marc\w* como lid)", l):
+        return ("bloqueio_escrita", {})
+    if re.search(r"sem resposta|pendentes?|esperando (?:a |minha |uma )?resposta|aguardando (?:a |minha )?resposta|preciso responder|quem devo responder", l):
         return ("get_unanswered_chats", {"hours_ago": 24})
     m = re.search(r"(?:mensagens?|conversas?|hist[oó]rico|chat) (?:com|do|da|de) ([\wÀ-ÿ0-9 +()-]{2,55})", frase, re.I)
     if m:
@@ -73,6 +75,9 @@ def consultar(pedido):
     if decisao is None:
         return None
     nome, parametros = decisao
+    if nome == "bloqueio_escrita":
+        return {"ferramenta": "erro_leitura", "conteudo":
+                "Não posso fazer isso, Senhor. Meu acesso ao WhatsApp é somente leitura: não envio, não apago e não altero mensagens."}
     try:
         if nome == "chat_de_contato":
             texto = executar("search_contacts", {"query": parametros["nome"]})

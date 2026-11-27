@@ -92,6 +92,16 @@ def main():
     pasta = os.path.realpath(os.environ.get("JARVIS_PASTA", "")) if os.environ.get("JARVIS_PASTA") else ""
     confirmado = bool(os.environ.get("JARVIS_ESTADO")) and (estado / "confirmado").exists()
 
+    # E-mail e WhatsApp: SEMPRE somente leitura, mesmo com confirmação por voz.
+    # (Google Agenda pode criar/alterar, mas só depois do "Confirma?" + "sim".)
+    if nome.startswith("mcp__") and re.search(r"gmail|e-?mail|outlook|whats", nome, re.I):
+        acao = nome.split("__")[-1]
+        if MCP_ARRISCADO.search(acao) or not MCP_LEITURA.search(acao):
+            sys.stderr.write("TRAVA DO JARVIS: e-mail e WhatsApp são somente leitura. Não envie, responda, "
+                             "arquive, apague nem crie rascunhos. Diga ao dono que só pode consultar.")
+            sys.exit(2)
+        return
+
     if nome in LIVRES or confirmado:
         return
 
