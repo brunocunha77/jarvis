@@ -19,11 +19,11 @@ Seu próprio JARVIS no computador: você fala, ele responde em voz alta. Ele lê
 
 ## Instalação (recomendada)
 
-**Antes:** tenha o **Claude Code** ou o **Codex** instalado e logado (só um deles) e uma conta na **ElevenLabs** com créditos.
+**Antes:** tenha o **Claude Code com conta Claude Pro ou Max** (a conta grátis não funciona) **ou** o **Codex com ChatGPT pago**, instalado e logado (só um deles) e uma conta na **ElevenLabs** com créditos.
 
 **Cole no chat do Claude Code ou do Codex:**
 
-> Instale meu JARVIS do repositório https://github.com/brunocunha77/jarvis . Leia README.md, AGENTS.md e CLAUDE.md e siga a seção "Instalação guiada" do AGENTS.md. Eu não sei programar: faça tudo por mim, instale o que faltar, e só me peça para colar minha chave ElevenLabs ou clicar em "Conectar" quando for necessário, abrindo a página certa para mim. Conecte WhatsApp (somente leitura), Google Agenda e Gmail. Não mostre chaves, códigos nem mensagens privadas. No final, abra o JARVIS no navegador e me diga como usar.
+> Instale meu JARVIS do repositório https://github.com/brunocunha77/jarvis . Leia README.md, AGENTS.md e CLAUDE.md e siga a seção "Instalação guiada" do AGENTS.md. Primeiro confira se minha conta do Claude Code (Pro ou Max) ou do Codex está logada e é paga; se não for, me explique antes de continuar. Eu não sei programar: faça tudo por mim, instale o que faltar, e só me peça para colar minha chave ElevenLabs ou clicar em "Conectar" quando for necessário, abrindo a página certa para mim. Conecte WhatsApp (somente leitura), Google Agenda e Gmail. Não mostre chaves, códigos nem mensagens privadas. No final, abra o JARVIS no navegador e me diga como usar.
 
 O agente vai, nesta ordem:
 1. Instalar Python, Node e as dependências que faltarem.

@@ -45,6 +45,42 @@ def cerebro():
 
 # ------------------------------------------------------------ verificações
 
+PLANOS_PAGOS = ("pro", "max", "ultra", "team", "enterprise")
+
+
+def conta_cerebro():
+    """(ok, motivo). Nunca imprime e-mail nem token."""
+    if cerebro() == "codex":
+        try:
+            import server
+            codex = server.achar_codex()
+            if not codex:
+                return False, "Codex não instalado. Instale o app Codex (Microsoft Store) e faça login."
+            saida = subprocess.run([codex, "login", "status"], capture_output=True, text=True,
+                                   timeout=30, creationflags=SEM_JANELA)
+            texto = (saida.stdout + saida.stderr).lower()
+            if "logged in" in texto and "not logged" not in texto:
+                return True, "Codex logado."
+            return False, "Codex sem login. Abra o app Codex e entre com sua conta ChatGPT (plano pago)."
+        except Exception:
+            return False, "Não consegui verificar o Codex."
+    claude = shutil.which("claude")
+    if not claude:
+        return False, "Claude Code não instalado."
+    try:
+        st = json.loads(subprocess.run([claude, "auth", "status"], capture_output=True, text=True,
+                                       timeout=30, creationflags=SEM_JANELA).stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return False, "Não consegui verificar o login do Claude Code."
+    if not st.get("loggedIn"):
+        return False, ("Claude Code sem login. No navegador, entre na MESMA conta Claude paga (Pro ou Max) "
+                       "antes de autorizar.")
+    plano = str(st.get("subscriptionType") or st.get("planTier") or "").lower()
+    if st.get("authMethod") == "claude.ai" and plano not in PLANOS_PAGOS:
+        return False, ("A conta logada no Claude Code é gratuita. O JARVIS precisa de Claude Pro ou Max. "
+                       "Saia e entre com a conta paga, ou assine o Pro, ou use o Codex como cérebro.")
+    return True, f"Claude Code logado (plano {plano or 'API'})."
+
 
 def tem_chave():
     return bool(env().get("ELEVENLABS_API_KEY"))
@@ -154,13 +190,22 @@ def esperar(item, limite=600):
 
 def status():
     print(f"Cérebro: {cerebro()}")
+    ok, motivo = conta_cerebro()
+    print(f"[{'OK' if ok else 'FALTA'}] Conta do cérebro: {motivo}")
+    if not ok:
+        print("Resolva a conta do cérebro antes dos outros itens.")
+        return
     for chave, (nome, verificar) in ITENS.items():
         print(f"[{'OK' if verificar() else 'FALTA'}] {nome}")
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ("status", "abrir", "esperar"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("status", "abrir", "esperar", "conta"):
         sys.exit(__doc__)
+    if sys.argv[1] == "conta":
+        ok, motivo = conta_cerebro()
+        print(("OK: " if ok else "FALTA: ") + motivo)
+        sys.exit(0 if ok else 1)
     if sys.argv[1] == "status":
         status()
     elif len(sys.argv) < 3:

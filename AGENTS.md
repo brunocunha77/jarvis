@@ -43,6 +43,7 @@ Vale para Claude e Codex. Tudo roda no computador do aluno; não use VPS.
 
 ## Instalação guiada (aluno leigo, sem suporte humano)
 O aluno NÃO faz nada técnico: só cola a chave e clica em "Conectar". Use `assistente_instalacao.py` e siga exatamente esta ordem, falando com o aluno em frases curtas e sem termos técnicos. Nunca peça para ele abrir terminal, editor ou copiar comandos.
+0. **Conta do cérebro primeiro (antes de qualquer outra coisa).** O Claude Code exige conta Claude **Pro ou Max** (a gratuita é recusada com "Claude Max, Ultra ou Pro é necessário"); o Codex exige login ChatGPT. Rode `python assistente_instalacao.py conta`. Se FALTA: antes de abrir o login, diga ao aluno: "No navegador que vai abrir, confira se está logado na MESMA conta Claude paga que você usa no app; se aparecer outra conta, clique no seu avatar e troque". Se ele só tiver conta grátis, explique as opções em uma frase (assinar o Pro, ou usar o Codex com ChatGPT pago) e espere a escolha. Nunca siga a instalação com conta gratuita. Não mostre links de autorização nem e-mails no chat.
 1. Instale dependências, rode `python configurar.py --cerebro <claude|codex>` (pergunte o cérebro só se não for óbvio pelo agente em uso: no Claude Code use claude, no Codex use codex).
 2. `python assistente_instalacao.py status` e resolva cada FALTA nesta ordem:
    - **Chave ElevenLabs:** se o aluno não tiver chave, `abrir elevenlabs` e explique em uma frase como criar. Depois `abrir chave` (abre uma janela com entrada oculta) e `esperar chave`. Valide com `python validar_elevenlabs.py`.
