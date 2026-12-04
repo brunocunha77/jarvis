@@ -1,0 +1,4 @@
+# Voz grátis do JARVIS (opcional, no lugar da ElevenLabs)
+# Instale com: python -m pip install -r requisitos-voz-gratis.txt
+edge-tts>=7.0
+faster-whisper>=1.1

@@ -5,7 +5,7 @@ Quando o aluno pedir "configure o JARVIS", faça os passos por ele. O aluno não
 
 ## Escopo
 - Cérebro: o aluno escolhe Ollama local, Codex ou Claude. Não exigir a instalação dos três.
-- ElevenLabs: voz e transcrição, usando API key pessoal.
+- Voz, à escolha do aluno: **ElevenLabs** (pago, API key pessoal, voz mais natural) **ou voz grátis** (Edge TTS para falar + Whisper local para transcrever, sem conta nem chave). Pergunte qual ele prefere; sem preferência, ElevenLabs. Também dá para misturar: voz ElevenLabs com transcrição local (`--voz elevenlabs --transcricao local`) para gastar menos créditos.
 - WhatsApp MCP: somente leitura, com OAuth local e vínculo pelo celular.
 - Google Agenda e Gmail: siga a seção "Versão 2 — assistente completo" abaixo. Não use Google Cloud, Pipedream nem credenciais externas.
 - Nunca envie, apague ou altere mensagens WhatsApp, mesmo que o aluno peça nesta versão.
@@ -43,9 +43,11 @@ Vale para Claude e Codex. Tudo roda no computador do aluno; não use VPS.
 ## Instalação guiada (aluno leigo, sem suporte humano)
 O aluno NÃO faz nada técnico: só cola a chave e clica em "Conectar". Use `assistente_instalacao.py` e siga exatamente esta ordem, falando com o aluno em frases curtas e sem termos técnicos. Nunca peça para ele abrir terminal, editor ou copiar comandos.
 0. **Conta do cérebro primeiro (antes de qualquer outra coisa).** O Claude Code exige conta Claude **Pro ou Max** (a gratuita é recusada com "Claude Max, Ultra ou Pro é necessário"); o Codex exige login ChatGPT. Rode `python assistente_instalacao.py conta`. Se FALTA: antes de abrir o login, diga ao aluno: "No navegador que vai abrir, confira se está logado na MESMA conta Claude paga que você usa no app; se aparecer outra conta, clique no seu avatar e troque". Se ele só tiver conta grátis, explique as opções em uma frase (assinar o Pro, ou usar o Codex com ChatGPT pago) e espere a escolha. Nunca siga a instalação com conta gratuita. Não mostre links de autorização nem e-mails no chat.
-1. Instale dependências, rode `python configurar.py --cerebro <claude|codex>` (pergunte o cérebro só se não for óbvio pelo agente em uso: no Claude Code use claude, no Codex use codex).
+1. Pergunte, numa frase: "Quer a voz da ElevenLabs (paga, mais natural) ou a voz grátis (boa, sem assinatura)?". Instale dependências e rode `python configurar.py --cerebro <claude|codex>`, acrescentando `--voz gratis` se ele escolher a grátis (pergunte o cérebro só se não for óbvio pelo agente em uso: no Claude Code use claude, no Codex use codex). O `configurar.py` escolhe sozinho o tamanho do Whisper pelo computador (placa NVIDIA, memória e processador); não pergunte isso ao aluno.
+1A. **Só com voz grátis:** rode `python -m pip install -r requisitos-voz-gratis.txt` e depois `python validar_voz_gratis.py`. Na primeira vez ele baixa o modelo do Whisper (150 MB a 1,6 GB): avise "estou baixando a voz, pode levar alguns minutos". Se o teste disser que ficou lento, rode `python configurar.py --cerebro <o mesmo> --whisper leve` e teste de novo. Se a voz falhar, é internet/firewall (a voz grátis usa a internet; a transcrição não). Com voz grátis o aluno não precisa de chave ElevenLabs: pule o item "Chave ElevenLabs".
 2. `python assistente_instalacao.py status` e resolva cada FALTA nesta ordem:
-   - **Chave ElevenLabs:** se o aluno não tiver chave, `abrir elevenlabs` e explique em uma frase como criar. Depois `abrir chave` (abre uma janela com entrada oculta) e `esperar chave`. Valide com `python validar_elevenlabs.py`.
+   - **Voz grátis instalada** (só aparece com voz grátis): resolva com o passo 1A.
+   - **Chave ElevenLabs** (não aparece com voz grátis): se o aluno não tiver chave, `abrir elevenlabs` e explique em uma frase como criar. Depois `abrir chave` (abre uma janela com entrada oculta) e `esperar chave`. Valide com `python validar_elevenlabs.py`.
    - **WhatsApp:** `abrir whatsapp` (OAuth no navegador e QR), diga "escaneie o QR em WhatsApp > Dispositivos conectados" e rode `esperar whatsapp`.
    - **Google Agenda:** `abrir agenda`, diga "clique em Conectar no Google Calendar e entre com sua conta Google", rode `esperar agenda`.
    - **Gmail:** `abrir gmail`, mesma frase com Gmail, rode `esperar gmail`.

@@ -2,8 +2,8 @@
 """JARVIS: assistente de voz em cima do Claude Code ou Codex.
 
 Você segura a barra de espaço e fala. O áudio vira texto (whisper local ou
-ElevenLabs Scribe), o texto vai pra uma sessão do Claude Code aberta na sua
-pasta de trabalho, e a resposta volta falada pelo ElevenLabs.
+ElevenLabs Scribe ou Whisper local), o texto vai pra uma sessão do Claude Code aberta
+na sua pasta de trabalho, e a resposta volta falada (ElevenLabs ou voz grátis Edge).
 
 Só usa a biblioteca padrão do Python (3.9+). Rodar:  python3 server.py
 """
@@ -105,7 +105,13 @@ def carregar_config():
         "voz": base.get("JARVIS_VOZ", "xHUwLsLfyqiYOIVTzLRW"),
         "modelo_voz": base.get("JARVIS_MODELO_VOZ", "eleven_flash_v2_5"),
         "velocidade_voz": float(base.get("JARVIS_VELOCIDADE_VOZ", "1.0")),
-        "transcricao": base.get("JARVIS_TRANSCRICAO", "auto"),
+        "transcricao": base.get("JARVIS_TRANSCRICAO", "auto").strip().lower(),
+        # Quem fala: elevenlabs (pago) | edge (grátis, vozes da Microsoft) | auto (ElevenLabs se tiver chave)
+        "fala": base.get("JARVIS_FALA", "auto").strip().lower(),
+        "voz_edge": base.get("JARVIS_VOZ_EDGE", "pt-BR-AntonioNeural"),
+        # Whisper local (JARVIS_TRANSCRICAO=local): base (PC simples) | small (PC bom) | large-v3-turbo (placa NVIDIA)
+        "whisper_modelo": base.get("JARVIS_WHISPER_MODELO", "small"),
+        "whisper_dispositivo": base.get("JARVIS_WHISPER_DISPOSITIVO", "auto").strip().lower(),
         "whisper_url": base.get("WHISPER_URL", "http://127.0.0.1:8178").rstrip("/"),
         "bloquear": base.get("JARVIS_BLOQUEAR_FERRAMENTAS", ""),
         "aquecer": base.get("JARVIS_AQUECER", "1") == "1",
@@ -117,6 +123,25 @@ def carregar_config():
 
 
 CFG = carregar_config()
+
+
+def motor_fala():
+    """'elevenlabs', 'edge' ou '' (sem voz: responde só em texto)."""
+    escolha = CFG["fala"]
+    if escolha == "elevenlabs":
+        return "elevenlabs" if CFG["eleven_key"] else ""
+    if escolha in ("edge", "gratis", "grátis"):
+        return "edge"
+    return "elevenlabs" if CFG["eleven_key"] else "edge"  # auto
+
+
+def tem_voz():
+    if motor_fala() == "edge":
+        import importlib.util
+        return importlib.util.find_spec("edge_tts") is not None
+    return motor_fala() == "elevenlabs"
+
+
 PREFS = ESTADO / "preferencias.json"  # o que se escolhe na engrenagem vale mais que o .env
 
 
@@ -133,10 +158,13 @@ ENV_ASSINATURA = assinatura_env()
 
 
 def carregar_vozes():
+    """Só as vozes do motor em uso (no vozes.json, "motor": "edge" marca as grátis)."""
     try:
-        return json.loads((RAIZ / "vozes.json").read_text(encoding="utf-8"))
+        todas = json.loads((RAIZ / "vozes.json").read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return []
+    motor = motor_fala() or "elevenlabs"
+    return [v for v in todas if v.get("motor", "elevenlabs") == motor]
 
 
 def carregar_preferencias():
@@ -146,6 +174,10 @@ def carregar_preferencias():
         return
     if p.get("voz"):
         CFG["voz"] = p["voz"]
+    if VOZES and CFG["voz"] not in {v["id"] for v in VOZES}:
+        # Trocou de ElevenLabs para a voz grátis (ou o contrário): usa a voz padrão do motor novo.
+        padrao = CFG["voz_edge"] if motor_fala() == "edge" else "xHUwLsLfyqiYOIVTzLRW"
+        CFG["voz"] = padrao if padrao in {v["id"] for v in VOZES} else VOZES[0]["id"]
     if p.get("velocidade"):
         CFG["velocidade_voz"] = float(p["velocidade"])
 
@@ -155,8 +187,16 @@ def salvar_preferencias():
     PREFS.write_text(json.dumps({"voz": CFG["voz"], "velocidade": CFG["velocidade_voz"]}), encoding="utf-8")
 
 
-VOZES = carregar_vozes()
-carregar_preferencias()
+def preparar_vozes():
+    global VOZES
+    VOZES = carregar_vozes()
+    if motor_fala() == "edge":
+        CFG["voz"] = CFG["voz_edge"]
+    carregar_preferencias()
+
+
+VOZES = []
+preparar_vozes()
 AMOSTRA = "Às suas ordens, Senhor. É assim que eu vou falar com o senhor daqui pra frente."
 
 
@@ -943,7 +983,7 @@ def recarregar_config_se_mudou():
     SESSAO.parar()
     CFG.clear()
     CFG.update(nova)
-    carregar_preferencias()
+    preparar_vozes()
     SESSAO = criar_sessao()
     ENV_ASSINATURA = assinatura
     log({"evento": "config_recarregada", "cerebro": CFG["cerebro"]})
@@ -987,6 +1027,50 @@ def transcrever_whisper(audio, mime):
         return json.loads(r.read().decode("utf-8")).get("text", "")
 
 
+WHISPER_LOCAL = {"chave": None, "modelo": None}
+WHISPER_TRAVA = threading.Lock()
+
+
+def carregar_whisper_local():
+    """Carrega o Whisper no próprio computador (faster-whisper). Na 1ª vez baixa o modelo."""
+    chave = (CFG["whisper_modelo"], CFG["whisper_dispositivo"])
+    with WHISPER_TRAVA:
+        if WHISPER_LOCAL["chave"] == chave:
+            return WHISPER_LOCAL["modelo"]
+        try:
+            from faster_whisper import WhisperModel
+        except ImportError as erro:
+            raise RuntimeError("Whisper local não instalado. Peça ao agente: "
+                               "pip install -r requisitos-voz-gratis.txt") from erro
+        modelo = None
+        dispositivo = CFG["whisper_dispositivo"]
+        if dispositivo in ("auto", "cuda"):
+            try:
+                import ctranslate2
+                if ctranslate2.get_cuda_device_count() > 0:
+                    modelo = WhisperModel(CFG["whisper_modelo"], device="cuda", compute_type="float16")
+                    import numpy
+                    list(modelo.transcribe(numpy.zeros(16000, dtype="float32"), language="pt")[0])
+            except Exception as erro:  # placa sem CUDA/cuDNN instalado: usa o processador
+                log({"evento": "whisper_gpu_falhou", "erro": repr(erro)[:300]})
+                modelo = None
+        if modelo is None:
+            nucleos = os.cpu_count() or 4
+            modelo = WhisperModel(CFG["whisper_modelo"], device="cpu", compute_type="int8",
+                                  cpu_threads=max(1, min(8, nucleos - 1)))
+        WHISPER_LOCAL.update(chave=chave, modelo=modelo)
+        log({"evento": "whisper_local_pronto", "modelo": CFG["whisper_modelo"]})
+        return modelo
+
+
+def transcrever_local(audio, mime):
+    import io
+    modelo = carregar_whisper_local()
+    segmentos, _ = modelo.transcribe(io.BytesIO(audio), language="pt", beam_size=1,
+                                     vad_filter=True, condition_on_previous_text=False)
+    return " ".join(s.text.strip() for s in segmentos)
+
+
 def transcrever_scribe(audio, mime):
     corpo, tipo = multipart({"model_id": "scribe_v1", "language_code": "por"}, "fala.webm", audio, mime)
     req = urllib.request.Request(
@@ -1019,7 +1103,15 @@ ALUCINACOES = [
 def transcrever(audio, mime):
     modo = CFG["transcricao"]
     texto = ""
-    if modo in ("auto", "whisper"):
+    if modo == "local":
+        try:
+            texto = transcrever_local(audio, mime)
+        except Exception as erro:
+            if not CFG["eleven_key"]:
+                raise
+            log({"evento": "whisper_local_falhou", "erro": repr(erro)[:300]})
+            texto = transcrever_scribe(audio, mime)
+    elif modo in ("auto", "whisper"):
         try:
             texto = transcrever_whisper(audio, mime)
         except Exception as erro:  # whisper fora do ar
@@ -1071,7 +1163,7 @@ def limpar_para_fala(texto):
 
 
 class Fala:
-    """Gera a voz uma vez só (ElevenLabs) e entrega aos pedaços pra quem pedir."""
+    """Gera a voz uma vez só (ElevenLabs ou Edge) e entrega aos pedaços pra quem pedir."""
 
     todas = {}
 
@@ -1091,7 +1183,14 @@ class Fala:
                 self.cond.wait(timeout=1)
         return bytes(self.pedacos) if self.pronto and not self.erro else b""
 
+    def _guardar(self, pedaco):
+        with self.cond:
+            self.pedacos.extend(pedaco)
+            self.cond.notify_all()
+
     def _gerar(self, texto):
+        if motor_fala() == "edge":
+            return self._gerar_edge(texto)
         url = (f"https://api.elevenlabs.io/v1/text-to-speech/{self.voz}/stream"
                "?output_format=mp3_44100_128")
         pedido = {"text": texto, "model_id": CFG["modelo_voz"]}
@@ -1106,15 +1205,37 @@ class Fala:
                     pedaco = r.read(4096)
                     if not pedaco:
                         break
-                    with self.cond:
-                        self.pedacos.extend(pedaco)
-                        self.cond.notify_all()
+                    self._guardar(pedaco)
         except urllib.error.HTTPError as erro:
             self.erro = erro.code
             log({"evento": "voz_falhou", "codigo": erro.code, "detalhe": erro.read()[:300].decode("utf-8", "ignore")})
         except Exception as erro:
             self.erro = repr(erro)
             log({"evento": "voz_falhou", "detalhe": repr(erro)})
+        finally:
+            with self.cond:
+                self.pronto = True
+                self.cond.notify_all()
+
+    def _gerar_edge(self, texto):
+        """Voz grátis (Microsoft Edge). Precisa de internet, mas não de conta nem chave."""
+        import asyncio
+        ritmo = f"{round((self.velocidade - 1) * 100):+d}%"
+
+        async def falar():
+            import edge_tts
+            async for parte in edge_tts.Communicate(texto, self.voz, rate=ritmo).stream():
+                if parte["type"] == "audio":
+                    self._guardar(parte["data"])
+
+        try:
+            asyncio.run(falar())
+            if not self.pedacos:
+                self.erro = "sem áudio"
+                log({"evento": "voz_falhou", "motor": "edge", "detalhe": "sem áudio"})
+        except Exception as erro:
+            self.erro = repr(erro)
+            log({"evento": "voz_falhou", "motor": "edge", "detalhe": repr(erro)[:300]})
         finally:
             with self.cond:
                 self.pronto = True
@@ -1310,7 +1431,7 @@ def processar(audio=None, mime="audio/webm", texto=None):
                 frase = random.choice(AVISOS_PRONTOS)
             registro["aviso"] = frase + (" (pronta)" if pronta else "")
             registro["aviso_s"] = round(time.time() - inicio, 2)
-            if CFG["eleven_key"]:
+            if tem_voz():
                 id_fala = Fala.fixa(frase) if pronta else Fala.criar(frase)
                 EVENTOS.emitir({"tipo": "fala", "texto": frase, "audio": f"/api/voz/{id_fala}"})
 
@@ -1396,8 +1517,8 @@ def processar(audio=None, mime="audio/webm", texto=None):
             registro["erro"] = "[erro na consulta privada]" if consulta_agenda else r.get("result")
         Turno.aguardando_confirmacao = pediu_confirmacao(resposta)
 
-        if CFG["eleven_key"]:
-            # Respostas sociais repetidas reutilizam o mesmo áudio ElevenLabs.
+        if tem_voz():
+            # Respostas sociais repetidas reutilizam o mesmo áudio.
             # Evita chamadas extras e deixa a reprodução imediata após a 1ª vez.
             texto_fixo = (registro.get("rota") == "resposta_rapida"
                           and not resposta.startswith(("Agora são", "Hoje é dia")))
@@ -1430,7 +1551,7 @@ def config_atual():
 
 def gravar_avisos_prontos():
     """Deixa as frases prontas ("Um instante, Senhor.") gravadas na voz escolhida."""
-    if CFG["eleven_key"]:
+    if tem_voz():
         for frase in AVISOS_PRONTOS:
             Fala.fixa(frase)
 
@@ -1469,6 +1590,14 @@ def aquecer():
         except Exception:
             pass
     threading.Thread(target=aquecer_ollama, daemon=True).start()
+    def aquecer_whisper():
+        if CFG["transcricao"] != "local":
+            return
+        try:
+            carregar_whisper_local()  # carrega (e na 1ª vez baixa) antes da primeira fala
+        except Exception as erro:
+            log({"evento": "whisper_local_falhou", "erro": repr(erro)[:300]})
+    threading.Thread(target=aquecer_whisper, daemon=True).start()
     EVENTOS.emitir({"tipo": "estado", "estado": "aquecendo"})
     try:
         if CFG["cerebro"] in ("codex", "claude"):
@@ -1585,7 +1714,7 @@ class Servidor(BaseHTTPRequestHandler):
             EVENTOS.sair(q)
 
     def amostra(self, voz):
-        if voz not in {v["id"] for v in VOZES} or not CFG["eleven_key"]:
+        if voz not in {v["id"] for v in VOZES} or not tem_voz():
             return self.responder(404, b"{}")
         arquivo = ESTADO / "amostras" / f"{voz}-{CFG['velocidade_voz']}.mp3"
         if not arquivo.exists():
@@ -1650,7 +1779,7 @@ def iniciar_lembretes():
 
     def falar(frase):
         EVENTOS.emitir({"tipo": "aviso", "texto": frase})
-        if CFG["eleven_key"]:
+        if tem_voz():
             EVENTOS.emitir({"tipo": "fala", "texto": frase, "audio": f"/api/voz/{Fala.criar(frase)}"})
         log({"evento": "lembrete"})
 
@@ -1672,8 +1801,16 @@ def main():
     if CFG["cerebro"] not in ("teste", "ollama") and not achou:
         nome = "Codex" if CFG["cerebro"] == "codex" else "Claude Code"
         sys.exit(f"Não achei o {nome} (comando '{comando}'). Instale e faça login antes de abrir o JARVIS.")
-    if not CFG["eleven_key"]:
-        print("Aviso: sem ELEVENLABS_API_KEY. Ele vai responder só em texto na tela.")
+    if not tem_voz():
+        if motor_fala() == "edge":
+            print("Aviso: voz grátis não instalada (pip install -r requisitos-voz-gratis.txt). "
+                  "Ele vai responder só em texto na tela.")
+        else:
+            print("Aviso: sem ELEVENLABS_API_KEY. Ele vai responder só em texto na tela.")
+    else:
+        print("Voz: " + ("grátis (Edge)" if motor_fala() == "edge" else "ElevenLabs")
+              + " | Transcrição: " + ("Whisper local, modelo " + CFG["whisper_modelo"]
+                                      if CFG["transcricao"] == "local" else CFG["transcricao"]))
     servidor = ThreadingHTTPServer(("127.0.0.1", CFG["porta"]), Servidor)
     servidor.daemon_threads = True
     url = f"http://localhost:{CFG['porta']}"

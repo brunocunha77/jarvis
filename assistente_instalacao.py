@@ -8,6 +8,8 @@ e clica em "Conectar"; o script abre a página certa e espera a conexão sozinho
   python assistente_instalacao.py esperar <item>    -> espera até o item ficar pronto (até 10 min)
 
 Itens: chave, elevenlabs, whatsapp, agenda, gmail
+(Com a voz grátis, JARVIS_FALA=edge, o item "chave" vira "vozgratis": instale com
+ python -m pip install -r requisitos-voz-gratis.txt e teste com python validar_voz_gratis.py)
 
 Nunca imprime chaves, tokens, QR, telefones nem conteúdo de mensagens/e-mails.
 """
@@ -86,6 +88,20 @@ def tem_chave():
     return bool(env().get("ELEVENLABS_API_KEY"))
 
 
+def voz_gratis():
+    return env().get("JARVIS_FALA", "").strip().lower() == "edge"
+
+
+def usa_whisper_local():
+    return env().get("JARVIS_TRANSCRICAO", "").strip().lower() == "local"
+
+
+def voz_gratis_instalada():
+    import importlib.util
+    pacotes = (["edge_tts"] if voz_gratis() else []) + (["faster_whisper"] if usa_whisper_local() else [])
+    return all(importlib.util.find_spec(p) is not None for p in pacotes)
+
+
 def whatsapp_pronto():
     try:
         from integracoes.whatsapp_bridge import executar
@@ -132,6 +148,7 @@ def conectado(app):
 
 ITENS = {
     "chave": ("Chave ElevenLabs", tem_chave),
+    "vozgratis": ("Voz grátis instalada (Edge + Whisper local)", voz_gratis_instalada),
     "whatsapp": ("WhatsApp", whatsapp_pronto),
     "agenda": ("Google Agenda", lambda: conectado("Google Calendar")),
     "gmail": ("Gmail", lambda: conectado("Gmail")),
@@ -202,7 +219,13 @@ def status():
     if not ok:
         print("Resolva a conta do cérebro antes dos outros itens.")
         return
+    print("Voz: " + ("grátis (Edge)" if voz_gratis() else "ElevenLabs")
+          + " | Transcrição: " + ("Whisper local" if usa_whisper_local() else "ElevenLabs"))
     for chave, (nome, verificar) in ITENS.items():
+        if chave == "chave" and voz_gratis() and usa_whisper_local():
+            continue  # voz grátis completa: não precisa de chave ElevenLabs
+        if chave == "vozgratis" and not (voz_gratis() or usa_whisper_local()):
+            continue
         print(f"[{'OK' if verificar() else 'FALTA'}] {nome}")
 
 

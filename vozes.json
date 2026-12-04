@@ -6,5 +6,8 @@
   {"id": "S4M4JhZIzYGUlDsYIOow", "nome": "Elena", "genero": "feminina", "descricao": "Madura, sofisticada e elegante"},
   {"id": "Eyspt3SYhZzXd1Jd3J8O", "nome": "Bia", "genero": "feminina", "descricao": "Direta, firme e assertiva"},
   {"id": "cyD08lEy76q03ER1jZ7y", "nome": "Scheila", "genero": "feminina", "descricao": "Séria, calma e direta"},
-  {"id": "7iqXtOF3wl3pomwXFY7G", "nome": "Fernanda", "genero": "feminina", "descricao": "Formal, educada e objetiva"}
+  {"id": "7iqXtOF3wl3pomwXFY7G", "nome": "Fernanda", "genero": "feminina", "descricao": "Formal, educada e objetiva"},
+  {"id": "pt-BR-AntonioNeural", "motor": "edge", "nome": "Antonio", "genero": "masculina", "descricao": "Voz grátis: clara e neutra"},
+  {"id": "pt-BR-FranciscaNeural", "motor": "edge", "nome": "Francisca", "genero": "feminina", "descricao": "Voz grátis: calma e natural"},
+  {"id": "pt-BR-ThalitaMultilingualNeural", "motor": "edge", "nome": "Thalita", "genero": "feminina", "descricao": "Voz grátis: expressiva e moderna"}
 ]
