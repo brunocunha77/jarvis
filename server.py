@@ -934,7 +934,7 @@ def recarregar_config_se_mudou():
 
     nova = carregar_config()
     if nova["cerebro"] not in ("claude", "codex", "teste", "ollama"):
-        EVENTOS.emitir({"tipo": "aviso", "texto": "Configuração não aplicada: JARVIS_CEREBRO deve ser claude ou codex."})
+        EVENTOS.emitir({"tipo": "aviso", "texto": "Configuração não aplicada: JARVIS_CEREBRO deve ser claude, codex ou ollama."})
         return False
     if not nova["pasta"].is_dir():
         EVENTOS.emitir({"tipo": "aviso", "texto": "Configuração não aplicada: JARVIS_PASTA não existe."})
@@ -1666,7 +1666,7 @@ def main():
     if not CFG["pasta"].is_dir():
         sys.exit(f"JARVIS_PASTA não existe: {CFG['pasta']}")
     if CFG["cerebro"] not in ("claude", "codex", "teste", "ollama"):
-        sys.exit("JARVIS_CEREBRO deve ser 'claude' ou 'codex'.")
+        sys.exit("JARVIS_CEREBRO deve ser 'claude', 'codex' ou 'ollama'.")
     comando = "codex" if CFG["cerebro"] == "codex" else "claude"
     achou = achar_codex() if comando == "codex" else shutil.which(comando)
     if CFG["cerebro"] not in ("teste", "ollama") and not achou:

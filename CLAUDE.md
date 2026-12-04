@@ -1,4 +1,4 @@
-# Instruções para Claude Code — JARVIS (aula 1)
+# Instruções para Claude Code — JARVIS
 
 Leia AGENTS.md e README.md por completo e siga o mesmo procedimento de instalação descrito para o Codex. Estas instruções também são válidas para Claude Code.
 
@@ -10,6 +10,6 @@ Para validar ElevenLabs, execute python validar_elevenlabs.py, que testa TTS e S
 
 Para parear o WhatsApp, execute node integracoes/parear_whatsapp.mjs; ele abre uma página de QR no navegador. Não mostre data URL, QR base64, token, link temporário ou logs brutos no terminal. Não peça Enter; peça somente para escanear pelo WhatsApp > Dispositivos conectados e valide o status depois.
 
-Mantenha o WhatsApp estritamente SOMENTE LEITURA. Não conecte Google Agenda nesta primeira aula. Só anuncie sucesso após verificar a sessão e testar os recursos; o microfone deve ser validado com o aluno.
+Mantenha o WhatsApp e o Gmail estritamente SOMENTE LEITURA. O Google Agenda só cria ou altera eventos depois de "Confirma?" + "sim". Só anuncie sucesso após verificar a sessão e testar os recursos; o microfone deve ser validado com o aluno.
 
 Versão 2: siga também a seção "Versão 2 — assistente completo" do AGENTS.md (conectores Google Calendar e Gmail do claude.ai, lembretes, início automático e testes). WhatsApp e Gmail continuam somente leitura; Google Agenda só cria/altera após "Confirma?" + "sim".

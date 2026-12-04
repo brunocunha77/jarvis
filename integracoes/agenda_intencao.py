@@ -1,4 +1,4 @@
-"""Detecta exclusivamente pedidos de leitura de agenda para o Codex conectado.
+"""Detecta pedidos de Google Agenda e se são leitura ou escrita.
 
 Não chama rede, não acessa credenciais e não executa escrita.
 """
@@ -20,5 +20,5 @@ def identificar(texto):
     if not any(re.search(p, pedido) for p in LEITURAS):
         return None
     if any(re.search(p, pedido) for p in ESCRITAS):
-        return {"permitido": False, "aviso": "Nesta aula, só posso consultar o Google Agenda. Não posso criar, alterar ou excluir compromissos."}
+        return {"permitido": False, "aviso": "Com o Codex, só consigo consultar o Google Agenda. Para marcar ou alterar compromissos, use o Claude como cérebro."}
     return {"permitido": True}
