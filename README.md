@@ -2,11 +2,11 @@
 
 Seu próprio JARVIS no computador: você fala, ele responde em voz alta. Ele lê o WhatsApp, consulta e marca compromissos no Google Agenda, separa os e-mails importantes do Gmail e te lembra dos compromissos antes da hora.
 
-**Você NÃO precisa saber programar.** O Claude Code ou o Codex instalam tudo por você. Você só cola sua chave da ElevenLabs e clica em "Conectar" quando ele abrir a página certa.
+**Você NÃO precisa saber programar.** O Claude Code ou o Codex instalam tudo por você. Você só cola sua chave da ElevenLabs (ou escolhe a voz grátis) e clica em "Conectar" quando ele abrir a página certa.
 
 ## O que ele faz (versão 2)
 
-- **Voz:** segure **espaço** para falar; **T** para digitar; **H** mostra o histórico. Voz e transcrição pela ElevenLabs.
+- **Voz:** segure **espaço** para falar; **T** para digitar; **H** mostra o histórico. Voz e transcrição pela ElevenLabs ou, de graça, pela voz Edge + Whisper no seu computador (veja "Voz grátis").
 - **Celular (opcional):** use pela tela do celular, com voz, de qualquer lugar (veja "Usar no celular").
 - **WhatsApp (somente leitura):** conversas recentes, quem está esperando sua resposta, histórico de um contato. Nunca envia, apaga nem marca como lida.
 - **Compromissos esquecidos:** "Tem algum compromisso combinado no WhatsApp que não está na agenda?" — ele acha datas e horários combinados nas conversas e propõe criar o evento.
@@ -20,7 +20,7 @@ Seu próprio JARVIS no computador: você fala, ele responde em voz alta. Ele lê
 
 ## Instalação (recomendada)
 
-**Antes:** tenha o **Claude Code com conta Claude Pro ou Max** (a conta grátis não funciona) **ou** o **Codex com ChatGPT pago**, instalado e logado (só um deles) e uma conta na **ElevenLabs** com créditos.
+**Antes:** tenha o **Claude Code com conta Claude Pro ou Max** (a conta grátis não funciona) **ou** o **Codex com ChatGPT pago**, instalado e logado (só um deles) e uma conta na **ElevenLabs** com créditos **ou** use a **voz grátis** (sem assinatura).
 
 **Cole no chat do Claude Code ou do Codex:**
 
@@ -28,7 +28,7 @@ Seu próprio JARVIS no computador: você fala, ele responde em voz alta. Ele lê
 
 O agente vai, nesta ordem:
 1. Instalar Python, Node e as dependências que faltarem.
-2. Abrir uma janela para você colar a **chave ElevenLabs** (fica oculta; não cole a chave no chat).
+2. Perguntar qual voz você quer. Com ElevenLabs, abrir uma janela para você colar a **chave** (fica oculta; não cole a chave no chat). Com a voz grátis, só instalar e testar.
 3. Abrir o **QR Code do WhatsApp** no navegador: escaneie em WhatsApp > Dispositivos conectados.
 4. Abrir a página para conectar o **Google Agenda** e o **Gmail** (Conectores do claude.ai, ou Plugins do Codex). Você clica em Conectar e ele continua sozinho.
 5. Perguntar se o JARVIS deve abrir junto com o Windows.
@@ -37,6 +37,21 @@ O agente vai, nesta ordem:
 **Não é necessário instalar Claude e Codex ao mesmo tempo.** Com o app Codex Desktop, o JARVIS acha o Codex sozinho.
 
 **Sistemas:** Windows (testado) e Mac (em fase de testes).
+
+## Voz grátis (opcional, sem ElevenLabs)
+
+Para quem não quer assinar a ElevenLabs, ou tem um computador mais forte:
+
+- **Fala:** vozes da Microsoft Edge em português (Antonio, Francisca e Thalita). Grátis e sem conta, mas precisa de internet.
+- **Transcrição:** Whisper rodando no seu próprio computador. Grátis, funciona sem internet, e o tamanho do modelo é escolhido pela força do PC: `base` (PC simples), `small` (16 GB de memória e 8 núcleos) ou `large-v3-turbo` (placa de vídeo NVIDIA).
+
+Basta pedir ao agente: *"Quero usar a voz grátis no meu JARVIS."* Ele roda:
+
+    python configurar.py --cerebro claude --voz gratis
+    python -m pip install -r requisitos-voz-gratis.txt
+    python validar_voz_gratis.py
+
+Na primeira vez ele baixa o modelo do Whisper (150 MB a 1,6 GB). Para voltar à ElevenLabs: `python configurar.py --cerebro claude --voz elevenlabs`. Também dá para misturar (voz ElevenLabs e transcrição no PC, gastando menos créditos): `--voz elevenlabs --transcricao local`. A voz ElevenLabs continua mais natural; a grátis é a alternativa sem custo.
 
 ## Usar no celular (opcional)
 
@@ -92,7 +107,7 @@ Se o `.env` contiver a mesma variável duas vezes, execute `python configurar.py
 - Diga: "Como está meu dia?"
 - Diga: "O Carlos é importante." / "Quem são minhas pessoas importantes?"
 
-O JARVIS somente **consulta** o WhatsApp: não envia, não marca como lidas e não exclui mensagens. Ele pode responder **em voz alta para você**, não responder ao remetente no WhatsApp. O uso por voz depende de disponibilidade da API ElevenLabs.
+O JARVIS somente **consulta** o WhatsApp: não envia, não marca como lidas e não exclui mensagens. Ele pode responder **em voz alta para você**, não responder ao remetente no WhatsApp. O uso por voz depende da disponibilidade da ElevenLabs (ou do serviço de voz da Microsoft, na voz grátis).
 
 ## Privacidade e segurança
 

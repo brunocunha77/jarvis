@@ -1,0 +1,6 @@
+# Voz grátis do JARVIS (opcional, no lugar da ElevenLabs)
+# Instale com: python -m pip install -r requisitos-voz-gratis.txt
+edge-tts>=7.0
+faster-whisper>=1.1
+# av 19 quebrou o faster-whisper 1.2 (erro metadata_errors); 17.x testado no Windows
+av>=17,<18

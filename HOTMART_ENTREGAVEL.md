@@ -13,7 +13,7 @@ Para o JARVIS funcionar, você precisa de **um** destes cérebros:
 
 E também:
 
-- Uma conta na **ElevenLabs** (https://elevenlabs.io) com créditos — é a voz do JARVIS.
+- Uma conta na **ElevenLabs** (https://elevenlabs.io) com créditos — é a voz do JARVIS. **Não quer assinar?** Na instalação, escolha a **voz grátis** (um pouco menos natural, sem custo).
 - Seu **celular com WhatsApp** por perto (para escanear um QR Code).
 - Computador **Windows** ou **Mac** ligado à internet (no Mac, o JARVIS ainda está em fase de testes).
 
