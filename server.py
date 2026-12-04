@@ -1067,7 +1067,8 @@ def transcrever_local(audio, mime):
     import io
     modelo = carregar_whisper_local()
     segmentos, _ = modelo.transcribe(io.BytesIO(audio), language="pt", beam_size=1,
-                                     vad_filter=True, condition_on_previous_text=False)
+                                     vad_filter=True, condition_on_previous_text=False,
+                                     initial_prompt="Jarvis, Senhor.")
     return " ".join(s.text.strip() for s in segmentos)
 
 
