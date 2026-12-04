@@ -101,7 +101,7 @@ O JARVIS somente **consulta** o WhatsApp: não envia, não marca como lidas e n�
 - A sessão OAuth fica no dispositivo local; se for solicitada uma autorização de terceiros, confira o domínio e as permissões.
 - Os dados de conversas não entram no Git. Evite filmar a tela com números, QR ou mensagens privadas visíveis.
 - O serviço HTTP do JARVIS só atende em 127.0.0.1, não é exposto diretamente na internet.
-- Esta aula foi testada no Windows com Ollama e conexão de leitura do WhatsApp. A configuração assistida com Codex e Claude depende das permissões e CLI de cada instalação; confirme os testes na máquina do aluno antes de considerar concluída.
+- Testado no Windows com Claude e Codex (Mac em fase de testes). A configuração assistida depende das permissões e do CLI de cada instalação; confirme os testes na máquina do aluno antes de considerar concluída.
 
 ## Para o agente de instalação
 

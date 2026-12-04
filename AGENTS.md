@@ -1,14 +1,13 @@
-# Instruções para Codex — JARVIS (aula 1)
+# Instruções para Codex — JARVIS
 
 ## Missão
 Quando o aluno pedir "configure o JARVIS", faça os passos por ele. O aluno não precisa abrir editor de código nem digitar comandos no terminal: use suas ferramentas locais. Leia README.md e AGENTS.md. Pergunte só o que não puder descobrir de modo seguro.
 
-## Escopo da primeira aula
+## Escopo
 - Cérebro: o aluno escolhe Ollama local, Codex ou Claude. Não exigir a instalação dos três.
 - ElevenLabs: voz e transcrição, usando API key pessoal.
 - WhatsApp MCP: somente leitura, com OAuth local e vínculo pelo celular.
-- Se o aluno estiver fazendo SOMENTE a Aula 1, nao configure Google Agenda nem outros conectores.
-- Se ele pedir a Aula 2, leia AULA_02_GOOGLE_AGENDA_CODEX.md e configure exclusivamente o Google Calendar ja conectado ao Codex Desktop, somente leitura. Nao use Google Cloud, Pipedream nem configure credenciais externas para esta modalidade. Nao tente a Aula 2 em Claude/Ollama sem suporte comprovado.
+- Google Agenda e Gmail: siga a seção "Versão 2 — assistente completo" abaixo. Não use Google Cloud, Pipedream nem credenciais externas.
 - Nunca envie, apague ou altere mensagens WhatsApp, mesmo que o aluno peça nesta versão.
 
 ## Instalação automatizada no Windows
